@@ -1,6 +1,6 @@
 package com.zybooks.eventtracker.networkmodel;
 
-// RegisterRequest: stores a readonly PLAINTEXT username and password to send to the server API
+// RegisterRequest: stores a PLAINTEXT username and password to send to the server API
 public class RegisterRequest {
     private String username;
     public String password;

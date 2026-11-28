@@ -20,7 +20,8 @@ import android.widget.EditText;
 import android.widget.Toast;
 
 import com.zybooks.eventtracker.apiservice.EncryptedJWTStore;
-import com.zybooks.eventtracker.apiservice.RemoteRepository;
+import com.zybooks.eventtracker.apiservice.JWTStoreFactory;
+import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 //import com.zybooks.eventtracker.dbmodel.User;
 import com.zybooks.eventtracker.clientmodel.User;
 import com.zybooks.eventtracker.viewmodel.UserViewModel;
@@ -63,10 +64,12 @@ public class LoginFragment extends Fragment {
         final SharedPreferences sharedPreferences =
                 app.getSharedPreferences(
                         app.getString(R.string.pref_file_name), Context.MODE_PRIVATE);
-        sJWTStore = new EncryptedJWTStore(sharedPreferences);
+        JWTStoreFactory jwtStoreFactory = new JWTStoreFactory(sharedPreferences);
+        //sJWTStore = new EncryptedJWTStore(sharedPreferences);
+        sJWTStore = jwtStoreFactory.create();
 
         // set up viewmodel
-        RemoteRepository remoteRepo = new RemoteRepository(sJWTStore);
+        RemoteUserRepository remoteRepo = new RemoteUserRepository(sJWTStore);
         UserViewModelFactory factory =
                 new UserViewModelFactory(app, remoteRepo);
         mUserViewModel = new ViewModelProvider(this, factory).get(UserViewModel.class);

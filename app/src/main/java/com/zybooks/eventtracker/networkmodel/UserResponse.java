@@ -1,6 +1,6 @@
 package com.zybooks.eventtracker.networkmodel;
 
-// UserResponse: the server's API response token as a readonly string and associated user data
+// UserResponse: the server's API response token as a string and associated user data
 
 /* JSON output:
 "success": boolean,

@@ -6,7 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 
-import com.zybooks.eventtracker.apiservice.RemoteRepository;
+import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 //import com.zybooks.eventtracker.dbmodel.User; // database layer
 import com.zybooks.eventtracker.apiservice.ResponseCallback;
 import com.zybooks.eventtracker.backgroundservice.MessageMap;
@@ -22,7 +22,7 @@ public class UserViewModel extends AndroidViewModel {
     private static ResponseCallback sResponseCallback;
 
     // mRemoteRepo: the remote API access point
-    private static RemoteRepository mRemoteRepo;
+    private static RemoteUserRepository mRemoteRepo;
 
     // sMsgs: possible messages for the view
     private static Messages sMsgs;
@@ -33,7 +33,7 @@ public class UserViewModel extends AndroidViewModel {
     // mUserData: contains the user domain LiveData object
     private static MutableLiveData<User> sUserData;
 
-    public UserViewModel (@NonNull Application app, @NonNull RemoteRepository remoteRepo) {
+    public UserViewModel (@NonNull Application app, @NonNull RemoteUserRepository remoteRepo) {
         super(app);
 
         mRemoteRepo = remoteRepo;

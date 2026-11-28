@@ -6,13 +6,13 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.zybooks.eventtracker.apiservice.RemoteRepository;
+import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 
 public class UserViewModelFactory implements ViewModelProvider.Factory {
     private final Application mApp;
-    private final RemoteRepository mRemoteRepo;
+    private final RemoteUserRepository mRemoteRepo;
 
-    public UserViewModelFactory(@NonNull Application app, @NonNull RemoteRepository remoteRepo)
+    public UserViewModelFactory(@NonNull Application app, @NonNull RemoteUserRepository remoteRepo)
     {
         mApp = app;
         mRemoteRepo = remoteRepo;
