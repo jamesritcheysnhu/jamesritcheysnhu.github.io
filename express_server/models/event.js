@@ -41,10 +41,26 @@ const EventSchema = mongoose.Schema(
 
 const Event = module.exports = mongoose.model('Event', EventSchema);
 
-// getEventById: single Event lookup
-module.exports.getEventById = async function(id) {
+// getEvents: get all Events by a single owner
+module.exports.getEvents = async function(ownerId) {
 	try {
-		return await Event.findById(id);	
+		const query = { ownerId: ownerId };
+		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
+
+		return await Event.find(query, availableFields).sort({ datetime: -1 });
+	}
+	catch (err) {
+		throw err;
+	}
+};
+
+// getEventById: single Event lookup
+module.exports.getEventById = async function(id, ownerId) {
+	try {
+		const query = { _id: id, ownerId: ownerId };
+		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
+
+		return await Event.findOne(query, availableFields);
 	}
 	catch (err) {
 		throw err;
@@ -53,11 +69,12 @@ module.exports.getEventById = async function(id) {
 };
 
 // getEventByTitle: basic title search
-module.exports.getEventByTitle = async function(title) {
+module.exports.getEventByTitle = async function(title, ownerId) {
 	try {
-		const query = { title: title };
-	
-		return await Event.findOne(query);	
+		const query = { title: title, ownerId: ownerId };
+		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
+
+		return await Event.findOne(query, availableFields);	
 	}
 	catch (err) {
 		return err;
@@ -74,3 +91,13 @@ module.exports.addEvent = async function(newEvent) {
 		throw err;
 	}
 };
+
+// updateEvent: updates the event in the database
+module.exports.updateEvent = async function(id, ownerId, updatedEvent) {
+	try {
+		return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { new: true });
+	}
+	catch (err) {
+		throw err;
+	}
+}

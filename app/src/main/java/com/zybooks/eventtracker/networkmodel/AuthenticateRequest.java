@@ -4,7 +4,7 @@ import com.squareup.moshi.Json;
 
 // AuthenticateRequest: stores a PLAINTEXT username and password to send to the server API
 public class AuthenticateRequest {
-    private String username;
+    public String username;
     public String password;
 
     public AuthenticateRequest (String username, String password) {

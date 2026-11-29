@@ -2,13 +2,11 @@ package com.zybooks.eventtracker.apiservice;
 
 import android.content.SharedPreferences;
 import android.util.Base64;
-
 import androidx.annotation.NonNull;
-
-import com.zybooks.eventtracker.backgroundservice.EncryptedDataStore;
-
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+
+import com.zybooks.eventtracker.backgroundservice.EncryptedDataStore;
 
 /**
  * EncryptedJWTStore:
@@ -66,8 +64,6 @@ public class EncryptedJWTStore {
         mSharedPreferences.edit().putString("encrypted_jwt", storedToken).apply();
     }
 
-
-    //private String decryptToken(String token, String username)
     public String decryptToken() throws GeneralSecurityException, IllegalArgumentException {
         // get encrypted token from shared preferences
         String rawToken = mSharedPreferences.getString("encrypted_jwt", "");

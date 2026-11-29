@@ -42,7 +42,7 @@ public class RemoteUserRepository extends RemoteRepository {
         mUserApi = retrofit.create(UserApi.class);
     }
 
-    public User register (User user, @NonNull ResponseCallback userCallback)
+    public User register (@NonNull User user, @NonNull UserResponseCallback userCallback)
             throws IOException, GeneralSecurityException
     {
         // Making the register request
@@ -145,7 +145,7 @@ public class RemoteUserRepository extends RemoteRepository {
         return mUser;
     }
 
-    public User login (User user, @NonNull ResponseCallback userCallback) {
+    public User login (@NonNull User user, @NonNull UserResponseCallback userCallback) {
         // Making the login request
         AuthenticateRequest authRequest = new AuthenticateRequest(user.username, user.password);
 

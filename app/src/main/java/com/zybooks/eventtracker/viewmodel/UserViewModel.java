@@ -8,7 +8,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 //import com.zybooks.eventtracker.dbmodel.User; // database layer
-import com.zybooks.eventtracker.apiservice.ResponseCallback;
+import com.zybooks.eventtracker.apiservice.UserResponseCallback;
 import com.zybooks.eventtracker.backgroundservice.MessageMap;
 import com.zybooks.eventtracker.clientmodel.User; // domain layer
 
@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 //       future iterations will use repo as local offline mode storage.
 
 public class UserViewModel extends AndroidViewModel {
-    private static ResponseCallback sResponseCallback;
+    private static UserResponseCallback sResponseCallback;
 
     // mRemoteRepo: the remote API access point
     private static RemoteUserRepository mRemoteRepo;
@@ -51,7 +51,7 @@ public class UserViewModel extends AndroidViewModel {
         }
 
         if (sResponseCallback == null) {
-            sResponseCallback = new UserResponseCallback(sUserData, sMsgData);
+            sResponseCallback = new UserCallback(sUserData, sMsgData);
         }
     }
 
@@ -145,11 +145,11 @@ public class UserViewModel extends AndroidViewModel {
     }
 
     // UserResponseCallback: updates LiveData (preferably upon API response)
-    private static class UserResponseCallback implements ResponseCallback {
+    private static class UserCallback implements UserResponseCallback {
         private static MutableLiveData<User> sUserData;
         private static MutableLiveData<String> sMsgData;
 
-        public UserResponseCallback (
+        public UserCallback(
                 @NonNull MutableLiveData<User> userData, @NonNull MutableLiveData<String> msgData)
         {
             if (sUserData == null) {
