@@ -5,6 +5,8 @@ import java.security.GeneralSecurityException;
 
 import androidx.annotation.NonNull;
 
+import okhttp3.OkHttpClient;
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -33,18 +35,27 @@ public class RemoteUserRepository extends RemoteRepository {
         super(encryptedJWTStore);
 
         // TODO: base url routes to localhost in dev, switch to network url in production
+        // logInterceptor: intercepts network traffic
+        HttpLoggingInterceptor logInterceptor = new HttpLoggingInterceptor();
+        logInterceptor.setLevel(HttpLoggingInterceptor.Level.BODY);
+
+        // client: the http stack
+        OkHttpClient client = new OkHttpClient.Builder()
+                .addInterceptor(logInterceptor)
+                .build();
+
         // listen on localhost on port 3000
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl("http://10.0.2.2:3000/users/")
+                .client(client)
                 .addConverterFactory(MoshiConverterFactory.create())
                 .build();
 
         mUserApi = retrofit.create(UserApi.class);
     }
 
-    public User register (@NonNull User user, @NonNull UserResponseCallback userCallback)
-            throws IOException, GeneralSecurityException
-    {
+    //public User register (@NonNull User user, @NonNull UserResponseCallback userCallback)
+    public void register (@NonNull User user, @NonNull UserResponseCallback userCallback) {
         // Making the register request
         RegisterRequest registerRequest = new RegisterRequest(user.username, user.password);
 
@@ -90,10 +101,13 @@ public class RemoteUserRepository extends RemoteRepository {
 
                 // TODO: user does not currently have a local id so set to 0
                 //       this will change when the local db storage is reimplemented
+                User newUser;
+                String newMsg;
+
                 if (isAllOK) {
-                    mUser = User.create(0, remoteId, username);
-                    mMsg = res.body().msg;
-                    userCallback.onSuccess(mUser, mMsg);
+                    newUser = User.create(0, remoteId, username);
+                    newMsg = res.body().msg;
+                    userCallback.onSuccess(newUser, newMsg);
                 }
 
                 else {
@@ -116,13 +130,13 @@ public class RemoteUserRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // create partial user
-                    mUser = User.createPartial(user.username);
+                    newUser = User.createPartial(user.username);
 
                     // notify client of changes
-                    userCallback.onError(mUser, mMsg);
+                    userCallback.onError(newUser, newMsg);
                 }
             }
 
@@ -131,21 +145,22 @@ public class RemoteUserRepository extends RemoteRepository {
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // return partial response including only the original request username parameter
                 // WARNING: do not copy password
-                mUser = User.createPartial(user.username);
+                User newUser = User.createPartial(user.username);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                userCallback.onError(mUser, mMsg);
+                userCallback.onError(newUser, newMsg);
             }
         });
 
-        return mUser;
+        //return mUser;
     }
 
-    public User login (@NonNull User user, @NonNull UserResponseCallback userCallback) {
+    //public User login (@NonNull User user, @NonNull UserResponseCallback userCallback) {
+    public void login (@NonNull User user, @NonNull UserResponseCallback userCallback) {
         // Making the login request
         AuthenticateRequest authRequest = new AuthenticateRequest(user.username, user.password);
 
@@ -191,10 +206,13 @@ public class RemoteUserRepository extends RemoteRepository {
 
                 // TODO: user does not currently have a local id so set to 0
                 //       this will change when the local db storage is reimplemented
+                User newUser;
+                String newMsg;
+
                 if (isAllOK) {
-                    mUser = User.create(0, remoteId, username);
-                    mMsg = res.body().msg;
-                    userCallback.onSuccess(mUser, mMsg);
+                    newUser = User.create(0, remoteId, username);
+                    newMsg = res.body().msg;
+                    userCallback.onSuccess(newUser, newMsg);
                 }
                 else {
                     // client-side message; value dependent on status
@@ -216,13 +234,13 @@ public class RemoteUserRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // create partial user
-                    mUser = User.createPartial(user.username);
+                    newUser = User.createPartial(user.username);
 
                     // notify client of changes
-                    userCallback.onError(mUser, mMsg);
+                    userCallback.onError(newUser, newMsg);
                 }
             }
 
@@ -231,18 +249,18 @@ public class RemoteUserRepository extends RemoteRepository {
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // return partial response including only the original request username parameter
                 // WARNING: do not copy password
-                mUser = User.createPartial(user.username);
+                User newUser = User.createPartial(user.username);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                userCallback.onError(mUser, mMsg);
+                userCallback.onError(newUser, newMsg);
             }
         });
 
-        return mUser;
+        //return mUser;
     }
 
     // response validation helpers: isResponseOK, isBodyOK, isTokenOK, isUserOK, isMsgOK

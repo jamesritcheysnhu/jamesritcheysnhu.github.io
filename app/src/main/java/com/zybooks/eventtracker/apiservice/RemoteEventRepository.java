@@ -10,14 +10,13 @@ import com.zybooks.eventtracker.networkmodel.EventsResponse;
 import com.zybooks.eventtracker.networkmodel.NetEvent;
 import com.zybooks.eventtracker.networkmodel.UpdateEventRequest;
 
-import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import okhttp3.OkHttpClient;
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -34,13 +33,13 @@ public class RemoteEventRepository extends RemoteRepository {
     private final EventApi mEventApi;
 
     // mEvents: the event list
-    private List<Event> mEvents;
+    //private List<Event> mEvents;
 
     // mEvent: an Event used for response callbacks
-    private Event mEvent;
+    //private Event mEvent;
 
     // mRemoteId: a remote id used for response callbacks
-    private String mRemoteId;
+    //private String mRemoteId;
 
     public RemoteEventRepository(@NonNull EncryptedJWTStore encryptedJWTStore) {
         super(encryptedJWTStore);
@@ -49,10 +48,20 @@ public class RemoteEventRepository extends RemoteRepository {
         // listen on localhost on port 3000
         // interceptors:
         // https://www.makrosites.com/android-development/retrofit-rest-api-jwt-android/
+        // authInterceptor: injects the JWT into header
+        AuthInterceptor authInterceptor = new AuthInterceptor(encryptedJWTStore);
+
+        // logInterceptor: intercepts network traffic
+        HttpLoggingInterceptor logInterceptor = new HttpLoggingInterceptor();
+        logInterceptor.setLevel(HttpLoggingInterceptor.Level.BODY);
+
+        // client: the http stack
         OkHttpClient client = new OkHttpClient.Builder()
-                .addInterceptor(new AuthInterceptor(encryptedJWTStore))
+                .addInterceptor(authInterceptor)
+                .addInterceptor(logInterceptor)
                 .build();
 
+        // retrofit: API access, data adapters
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl("http://10.0.2.2:3000/events/")
                 .client(client)
@@ -63,16 +72,15 @@ public class RemoteEventRepository extends RemoteRepository {
         mEventApi = retrofit.create(EventApi.class);
 
         // create default event list
-        mEvents = new ArrayList<Event>();
+        //mEvents = new ArrayList<Event>();
 
         // create default event
-        mEvent = Event.createDefault();
+        //mEvent = Event.createDefault();
     }
 
     // TODO: EventListViewModel and EventViewModel both define their own callbacks
-    public Event createEvent (@NonNull Event event, @NonNull EventResponseCallback eventCallback)
-            throws IOException, GeneralSecurityException
-    {
+    //public Event createEvent (@NonNull Event event, @NonNull EventResponseCallback eventCallback) {
+    public void createEvent (@NonNull Event event, @NonNull EventResponseCallback eventCallback) {
         // create the POST request object
         CreateEventRequest createRequest =
                 new CreateEventRequest(
@@ -90,19 +98,22 @@ public class RemoteEventRepository extends RemoteRepository {
                 boolean isAllOK =
                         isEventResponseOK(res) && isEventOK(res) && isEventMsgOK(res);
 
+                Event newEvent;
+                String newMsg;
+
                 // TODO: event does not currently have a local id so set to 0
                 //       this will change when the local db storage is reimplemented
                 if (isAllOK) {
-                    mEvent = createDomainEventFromResponse(res.body().event);
-                    mMsg = res.body().msg;
+                    newEvent = createDomainEventFromResponse(res.body().event);
+                    newMsg = res.body().msg;
 
                     // notify client of successful Event creation
-                    eventCallback.onCreateSuccess(mEvent, mMsg);
+                    eventCallback.onCreateSuccess(newEvent, newMsg);
                 }
                 else {
                     // use request event
-                    mEvent = Event.createDefault();
-                    mEvent.copyFrom(event);
+                    newEvent = Event.createDefault();
+                    newEvent.copyFrom(event);
 
                     // client-side message; value dependent on status
                     String clientMsg = "";
@@ -120,35 +131,34 @@ public class RemoteEventRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isEventMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onCreateError(mEvent, mMsg);
+                    eventCallback.onCreateError(newEvent, newMsg);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EventResponse> call, @NonNull Throwable t) {
                 // use request event
-                mEvent = Event.createDefault();
-                mEvent.copyFrom(event);
+                Event newEvent = Event.createDefault();
+                newEvent.copyFrom(event);
 
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onCreateError(mEvent, mMsg);
+                eventCallback.onCreateError(newEvent, newMsg);
             }
         });
 
-        return mEvent;
+        //return mEvent;
     }
 
-    public List<Event> getEvents (@NonNull EventResponseCallback eventCallback)
-            throws IOException, GeneralSecurityException
-    {
+    //public List<Event> getEvents (@NonNull EventResponseCallback eventCallback)
+    public void getEvents (@NonNull EventResponseCallback eventCallback) {
         // set API function handle
         Call<EventsResponse> call = mEventApi.getUserEvents();
 
@@ -164,17 +174,20 @@ public class RemoteEventRepository extends RemoteRepository {
                                 && isEventsResponseOK(res)
                                 && isEventsMsgOK(res);
 
+                List<Event> newEvents;
+                String newMsg;
+
                 if (isAllOK) {
-                    mEvents = createDomainEventsFromResponse(res.body().events);
-                    mMsg = res.body().msg;
+                    newEvents = createDomainEventsFromResponse(res.body().events);
+                    newMsg = res.body().msg;
 
                     // notify client of successful get operation
-                    eventCallback.onGetAllSuccess(mEvents, mMsg);
+                    eventCallback.onGetAllSuccess(newEvents, newMsg);
                 }
 
                 else {
                     // use default empty list
-                    mEvents = new ArrayList<>();
+                    newEvents = new ArrayList<>();
 
                     // client-side message; value dependent on status
                     String clientMsg = "";
@@ -189,34 +202,33 @@ public class RemoteEventRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isEventsMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onGetAllError(mEvents, mMsg);
+                    eventCallback.onGetAllError(newEvents, newMsg);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EventsResponse> call, @NonNull Throwable t) {
                 // use default empty list
-                mEvents = new ArrayList<>();
+                List<Event> newEvents = new ArrayList<>();
 
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onGetAllError(mEvents, mMsg);
+                eventCallback.onGetAllError(newEvents, newMsg);
             }
         });
 
-        return mEvents;
+        //return mEvents;
     }
 
-    public Event getEvent (@NonNull String remoteId, @NonNull EventResponseCallback eventCallback)
-            throws IOException, GeneralSecurityException
-    {
+    //public Event getEvent (@NonNull String remoteId, @NonNull EventResponseCallback eventCallback)
+    public void getEvent (@NonNull String remoteId, @NonNull EventResponseCallback eventCallback) {
         // set API function handle
         Call<EventResponse> call = mEventApi.getUserEvent(remoteId);
 
@@ -229,18 +241,21 @@ public class RemoteEventRepository extends RemoteRepository {
                 boolean isAllOK =
                         isEventBodyOK(res) && isEventResponseOK(res) && isEventMsgOK(res);
 
+                Event newEvent;
+                String newMsg;
+
                 if (isAllOK) {
-                    mEvent = createDomainEventFromResponse(res.body().event);
-                    mMsg = res.body().msg;
+                    newEvent = createDomainEventFromResponse(res.body().event);
+                    newMsg = res.body().msg;
 
                     // notify client of successful get operation
-                    eventCallback.onGetSuccess(mEvent, mMsg);
+                    eventCallback.onGetSuccess(newEvent, newMsg);
                 }
 
                 else {
                     // use default event
-                    mEvent = Event.createDefault();
-                    mEvent.remoteId = remoteId;
+                    newEvent = Event.createDefault();
+                    newEvent.remoteId = remoteId;
 
                     // client-side message; value dependent on status
                     String clientMsg = "";
@@ -255,37 +270,37 @@ public class RemoteEventRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isEventMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onGetError(mEvent, mMsg);
+                    eventCallback.onGetError(newEvent, newMsg);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EventResponse> call, @NonNull Throwable t) {
                 // use default event
-                mEvent = Event.createDefault();
-                mEvent.remoteId = remoteId;
+                Event newEvent = Event.createDefault();
+                newEvent.remoteId = remoteId;
 
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onGetError(mEvent, mMsg);
+                eventCallback.onGetError(newEvent, newMsg);
             }
         });
 
-        return mEvent;
+        //return mEvent;
     }
 
-    public Event updateEvent (
+    //public Event updateEvent (
+    public void updateEvent (
             @NonNull String remoteId,
             @NonNull Event event,
             @NonNull EventResponseCallback eventCallback)
-            throws IOException, GeneralSecurityException
     {
         // create the PUT request object
         UpdateEventRequest updateRequest =
@@ -304,20 +319,23 @@ public class RemoteEventRepository extends RemoteRepository {
                 boolean isAllOK =
                         isEventResponseOK(res) && isEventOK(res) && isEventMsgOK(res);
 
+                Event newEvent;
+                String newMsg;
+
                 // TODO: event does not currently have a local id so set to 0
                 //       this will change when the local db storage is reimplemented
                 if (isAllOK) {
-                    mEvent = createDomainEventFromResponse(res.body().event);
-                    mMsg = res.body().msg;
+                    newEvent = createDomainEventFromResponse(res.body().event);
+                    newMsg = res.body().msg;
 
                     // notify client of successful Event update
-                    eventCallback.onUpdateSuccess(mEvent, mMsg);
+                    eventCallback.onUpdateSuccess(newEvent, newMsg);
                 }
                 else {
                     // use request event
-                    mEvent = Event.createDefault();
-                    mEvent.copyFrom(event);
-                    mEvent.remoteId = remoteId;
+                    newEvent = Event.createDefault();
+                    newEvent.copyFrom(event);
+                    newEvent.remoteId = remoteId;
 
                     // client-side message; value dependent on status
                     String clientMsg = "";
@@ -335,36 +353,36 @@ public class RemoteEventRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isEventMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onUpdateError(mEvent, mMsg);
+                    eventCallback.onUpdateError(newEvent, newMsg);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EventResponse> call, @NonNull Throwable t) {
                 // use request event
-                mEvent = Event.createDefault();
-                mEvent.copyFrom(event);
-                mEvent.remoteId = remoteId;
+                Event newEvent = Event.createDefault();
+                newEvent.copyFrom(event);
+                newEvent.remoteId = remoteId;
 
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onUpdateError(mEvent, mMsg);
+                eventCallback.onUpdateError(newEvent, newMsg);
             }
         });
 
-        return mEvent;
+        //return mEvent;
     }
 
-    public String deleteEvent (
+    //public String deleteEvent (
+    public void deleteEvent (
             @NonNull String remoteId, @NonNull EventResponseCallback eventCallback)
-            throws IOException, GeneralSecurityException
     {
         // set API function handle
         Call<DeleteEventResponse> call = mEventApi.deleteUserEvent(remoteId);
@@ -380,16 +398,15 @@ public class RemoteEventRepository extends RemoteRepository {
                                 && isDeleteEventOK(res)
                                 && isDeleteEventMsgOK(res);
 
-                // always set id for success or fail
-                mRemoteId = remoteId;
+                String newMsg;
 
                 // TODO: event does not currently have a local id so set to 0
                 //       this will change when the local db storage is reimplemented
                 if (isAllOK) {
-                    mMsg = res.body().msg;
+                    newMsg = res.body().msg;
 
                     // notify client of successful Event deletion
-                    eventCallback.onDeleteSuccess(mRemoteId, mMsg);
+                    eventCallback.onDeleteSuccess(remoteId, newMsg);
                 }
                 else {
                     // client-side message; value dependent on status
@@ -408,29 +425,26 @@ public class RemoteEventRepository extends RemoteRepository {
                     // create error message
                     String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
                     String serverMsg = (isDeleteEventMsgOK(res)) ? res.body().msg : unknownServerMsg;
-                    mMsg = buildErrorMessage(clientMsg, serverMsg);
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onDeleteError(mRemoteId, mMsg);
+                    eventCallback.onDeleteError(remoteId, newMsg);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<DeleteEventResponse> call, @NonNull Throwable t) {
-                // always set remoteId for success or fail
-                mRemoteId = remoteId;
-
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
-                mMsg = buildErrorMessage(clientMsg, serverMsg);
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onDeleteError(mRemoteId, mMsg);
+                eventCallback.onDeleteError(remoteId, newMsg);
             }
         });
 
-        return mRemoteId;
+        //return mRemoteId;
     }
 
     // createDomainEventsFromResponse: convert incoming event list response into domain events list
@@ -448,6 +462,7 @@ public class RemoteEventRepository extends RemoteRepository {
      * updateDomainEventsFromResponse:
      * targets domain event list for updating by resetting the list with the updated one
      */
+    /*
     private void updateDomainEventsFromResponse (
             @NonNull List<Event> domainEvents, @NonNull List<NetEvent> responseEvents)
     {
@@ -456,6 +471,7 @@ public class RemoteEventRepository extends RemoteRepository {
         domainEvents.clear();
         domainEvents.addAll(eventsToUpdate);
     }
+    */
 
     /**
      * createEventUpdateListFromResponse:
@@ -463,6 +479,7 @@ public class RemoteEventRepository extends RemoteRepository {
      * the only differences are those newly added or changed from the client.
      * the original object references are still intact
      */
+    /*
     private List<Event> createEventUpdateListFromResponse (
             @NonNull List<Event> domainEvents, @NonNull List<NetEvent> responseEvents)
     {
@@ -488,7 +505,9 @@ public class RemoteEventRepository extends RemoteRepository {
 
         return eventsToUpdate;
     }
+    */
 
+    /*
     // mapListEvents: creates domain event objects from network response events
     private Map<String, Event> mapListEvents(@NonNull List<Event> domainEvents) {
         Map<String, Event> outputMap = new HashMap<>(domainEvents.size());
@@ -499,6 +518,7 @@ public class RemoteEventRepository extends RemoteRepository {
 
         return outputMap;
     }
+    */
 
     // createDomainEventFromResponse: creates domain event object from network response event
     private Event createDomainEventFromResponse (@NonNull NetEvent responseEvent) {

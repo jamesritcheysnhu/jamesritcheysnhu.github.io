@@ -1,4 +1,4 @@
-package com.zybooks.eventtracker;
+package com.zybooks.eventtracker.view;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -7,9 +7,11 @@ import android.view.ViewGroup;
 
 import androidx.fragment.app.Fragment;
 
+import com.zybooks.eventtracker.R;
+
 /**
  * A simple {@link Fragment} subclass.
- * Use the {@link com.zybooks.eventtracker.EventListItemFragment#newInstance} factory method to
+ * Use the {@link EventListItemFragment#newInstance} factory method to
  * create an instance of this fragment.
  */
 public class EventListItemFragment extends Fragment {
@@ -36,8 +38,8 @@ public class EventListItemFragment extends Fragment {
      * @return A new instance of fragment EventListFragment.
      */
     // TODO: Rename and change types and number of parameters
-    public static com.zybooks.eventtracker.EventListItemFragment newInstance(String param1, String param2) {
-        com.zybooks.eventtracker.EventListItemFragment fragment = new com.zybooks.eventtracker.EventListItemFragment();
+    public static EventListItemFragment newInstance(String param1, String param2) {
+        EventListItemFragment fragment = new EventListItemFragment();
         Bundle args = new Bundle();
         args.putString(ARG_PARAM1, param1);
         args.putString(ARG_PARAM2, param2);

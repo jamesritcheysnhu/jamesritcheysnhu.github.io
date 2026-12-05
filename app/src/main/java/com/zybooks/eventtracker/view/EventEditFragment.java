@@ -1,4 +1,4 @@
-package com.zybooks.eventtracker;
+package com.zybooks.eventtracker.view;
 
 import android.os.Bundle;
 import androidx.fragment.app.Fragment;
@@ -15,6 +15,7 @@ import android.widget.EditText;
 import android.widget.TimePicker;
 import android.widget.Toast;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.zybooks.eventtracker.R;
 import com.zybooks.eventtracker.backgroundservice.EventNotificationWorker;
 import com.zybooks.eventtracker.dbmodel.Event;
 import com.zybooks.eventtracker.viewmodel.EventViewModel;

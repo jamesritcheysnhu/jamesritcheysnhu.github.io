@@ -7,7 +7,7 @@
 
     <fragment
         android:id="@+id/navigation_event_list"
-        android:name="com.zybooks.eventtracker.EventListFragment"
+        android:name="com.zybooks.eventtracker.view.EventListFragment"
         android:label="@string/title_event_list"
         tools:layout="@layout/fragment_event_list">
         <action
@@ -17,7 +17,7 @@
 
     <fragment
         android:id="@+id/navigation_event_edit"
-        android:name="com.zybooks.eventtracker.EventEditFragment"
+        android:name="com.zybooks.eventtracker.view.EventEditFragment"
         android:label="@string/title_event_edit"
         tools:layout="@layout/fragment_event_edit">
         <argument
@@ -28,7 +28,7 @@
 
     <fragment
         android:id="@+id/navigation_login"
-        android:name="com.zybooks.eventtracker.LoginFragment"
+        android:name="com.zybooks.eventtracker.view.LoginFragment"
         android:label="@string/title_login"
         tools:layout="@layout/fragment_login" />
 

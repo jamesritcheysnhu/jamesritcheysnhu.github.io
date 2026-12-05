@@ -15,10 +15,10 @@ class RemoteRepository {
     protected static Messages sMsgs;
 
     // mMsg: error/status message
-    protected String mMsg;
+    //protected String mMsg;
 
     // mUser: the user
-    protected User mUser;
+    //protected User mUser;
 
     public RemoteRepository(@NonNull EncryptedJWTStore encryptedJWTStore) {
         if (sMsgs == null) {
@@ -26,12 +26,12 @@ class RemoteRepository {
         }
 
         mJWTStore = encryptedJWTStore;
-        mMsg = "";
+        //mMsg = "";
     }
 
-    public String message() {
-        return mMsg;
-    }
+    //public String message() {
+    //    return mMsg;
+    //}
 
     protected String buildErrorMessage (@NonNull String clientMsg, @NonNull String serverMsg) {
         String msg = "Client response: " + clientMsg + "; ";

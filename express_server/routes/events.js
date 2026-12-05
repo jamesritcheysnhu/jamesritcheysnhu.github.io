@@ -41,6 +41,7 @@ router.get('/', passport.authenticate('jwt', { session: false }), async (req, re
 router.post('/', passport.authenticate('jwt', { session: false }), async (req, res) => {
 	// check if datetime input correctly converts to BigInt type
 	let datetime;
+
 	try {
 		datetime = BigInt(req.body.datetime);
 	}
@@ -52,13 +53,14 @@ router.post('/', passport.authenticate('jwt', { session: false }), async (req, r
 			error: err.message
 		});
 	}
+
 	// TODO: for testing purposes ownerId is sent back to client, but is unnecessary for the most part
 	// create the new event using the request input
 	try {
 		let newEvent = new Event({
 			ownerId: req.user._id,
 			title: req.body.title,
-			location: req.body.password,
+			location: req.body.location,
 			datetime: datetime,
 			description: req.body.description
 		});
@@ -93,7 +95,7 @@ router.get("/:id", passport.authenticate('jwt', { session: false }), async (req,
 		return res.status(404).json({
 			success: false,
 			msg: 'event not found',
-			error: err.message
+			error: ""
 		});
 	}
 
@@ -105,11 +107,11 @@ router.get("/:id", passport.authenticate('jwt', { session: false }), async (req,
 	});
   }
   catch (err) {
-	return res.status(500).json({
-		success: false,
-		msg: 'failed to retrieve event',
-		error: err.message
-	});
+		return res.status(500).json({
+			success: false,
+			msg: 'failed to retrieve event',
+			error: err.message
+		});
   }
 });
 
@@ -123,7 +125,7 @@ router.put('/:id', passport.authenticate('jwt', { session: false }), async (req,
 			return res.status(404).json({
 				success: false,
 				msg: 'event not found',
-				error: err.message
+				error: ""
 			});
 		}
 
@@ -150,7 +152,7 @@ router.delete('/:id', passport.authenticate('jwt', { session: false }), async (r
 			return res.status(404).json({
 				success: false,
 				msg: 'event not found',
-				error: err.message
+				error: ""
 			});
 		}
 

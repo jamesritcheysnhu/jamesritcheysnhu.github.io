@@ -78,4 +78,18 @@ public class Event {
         this.datetime = sourceEvent.datetime;
         this.description = sourceEvent.description;
     }
+
+    public boolean hasSameId (Event sourceEvent) {
+        return this.remoteId.equals(sourceEvent.remoteId);
+    }
+
+    public boolean equals (Event sourceEvent) {
+        return
+                this.id == sourceEvent.id &&
+                this.remoteId.equals(sourceEvent.remoteId) &&
+                this.title.equals(sourceEvent.title) &&
+                this.location.equals(sourceEvent.location) &&
+                this.datetime == sourceEvent.datetime &&
+                this.description.equals(sourceEvent.description);
+    }
 }

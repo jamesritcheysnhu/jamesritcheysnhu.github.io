@@ -1,4 +1,4 @@
-package com.zybooks.eventtracker;
+package com.zybooks.eventtracker.view;
 
 //import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -15,6 +15,8 @@ import androidx.navigation.Navigation;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
+
+import com.zybooks.eventtracker.R;
 
 import java.util.ArrayList;
 import java.util.List;

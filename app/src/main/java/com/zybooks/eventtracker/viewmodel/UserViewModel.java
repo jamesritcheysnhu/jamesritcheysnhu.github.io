@@ -4,13 +4,14 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.MutableLiveData;
+//import androidx.lifecycle.MutableLiveData;
 
 import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 //import com.zybooks.eventtracker.dbmodel.User; // database layer
 import com.zybooks.eventtracker.apiservice.UserResponseCallback;
 import com.zybooks.eventtracker.backgroundservice.MessageMap;
 import com.zybooks.eventtracker.clientmodel.User; // domain layer
+//import com.zybooks.eventtracker.view.UserCallback;
 
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -18,7 +19,9 @@ import java.util.regex.Pattern;
 // TODO: repo will be temporarily unused for an online-only experience.
 //       future iterations will use repo as local offline mode storage.
 
+// TODO: validation (failure in particular) shouldn't fall under exceptional conditions
 public class UserViewModel extends AndroidViewModel {
+    // sResponseCallback: injects LiveData into repo; callback executes when accessing repo
     private static UserResponseCallback sResponseCallback;
 
     // mRemoteRepo: the remote API access point
@@ -28,12 +31,26 @@ public class UserViewModel extends AndroidViewModel {
     private static Messages sMsgs;
 
     //mMsgData: error/status message sent to the view
-    private static MutableLiveData<String> sMsgData;
+    //private static MutableLiveData<String> sMsgData;
 
     // mUserData: contains the user domain LiveData object
-    private static MutableLiveData<User> sUserData;
+    //private static MutableLiveData<User> sUserData;
 
-    public UserViewModel (@NonNull Application app, @NonNull RemoteUserRepository remoteRepo) {
+    // TODO: No LiveData dependencies, i.e. callback interface is dependency, but handles all
+    //       responses, including local, non-error states like validation
+    /*
+    public UserViewModel (
+            @NonNull Application app,
+            @NonNull RemoteUserRepository remoteRepo,
+            @NonNull MutableLiveData<User> userData,
+            @NonNull MutableLiveData<String> msgData) {
+
+     */
+    public UserViewModel(
+            @NonNull Application app,
+            @NonNull RemoteUserRepository remoteRepo,
+            @NonNull UserResponseCallback userCallback)
+    {
         super(app);
 
         mRemoteRepo = remoteRepo;
@@ -42,79 +59,90 @@ public class UserViewModel extends AndroidViewModel {
             sMsgs = new Messages();
         }
 
-        if (sUserData == null) {
-            sUserData = new MutableLiveData<>();
-        }
+        //if (sUserData == null) {
+        //    sUserData = userData;
+        //}
 
-        if (sMsgData == null) {
-            sMsgData = new MutableLiveData<>();
-        }
+        //if (sMsgData == null) {
+        //    sMsgData = msgData;
+        //}
 
         if (sResponseCallback == null) {
-            sResponseCallback = new UserCallback(sUserData, sMsgData);
+        //    sResponseCallback = new UserCallback(sUserData, sMsgData);
+            sResponseCallback = userCallback;
         }
     }
 
-    public MutableLiveData<User> register(@NonNull User user) {
+    public void register(@NonNull User user) {
         // local input validation - if fails, output error and return empty user
-        if (!isUsername(user.username) || !isPassword(user.password)) {
-            sUserData.setValue(User.createDefault());
-            sMsgData.setValue(sMsgs.get("toast_invalid_auth"));
+        //if (!isUsername(user.username) || !isPassword(user.password)) {
+        if (user.username.isEmpty() || user.password.isEmpty()) {
+            //sUserData.setValue(User.createDefault());
+            //sMsgData.setValue(sMsgs.get("toast_invalid_auth"));
+            sResponseCallback.onValidationError(
+                    User.createDefault(), sMsgs.get("toast_invalid_auth"));
 
-            return sUserData;
+            //return sUserData;
+            return;
         }
 
          // attempt API call:
          // - if API call succeeds, performs callback that updates LiveData output
          // - if fails, set general error and set empty User
-        try {
+        //try {
             mRemoteRepo.register(user, sResponseCallback);
-        }
-        catch (Exception ex) {
-            if (!sUserData.isInitialized()) {
-                sUserData.setValue(User.createDefault());
-            }
+        //}
+        //catch (Exception ex) {
+            //if (!sUserData.isInitialized()) {
+            //    sUserData.setValue(User.createDefault());
+            //}
 
-            if (!sMsgData.isInitialized()) {
-                sMsgData.setValue(sMsgs.get("toast_unknown_error"));
-            }
-        }
+            //if (!sMsgData.isInitialized()) {
+            //    sMsgData.setValue(sMsgs.get("toast_unknown_error"));
+            //}
+        //}
 
-        return sUserData;
+        //return sUserData;
     }
 
-    public MutableLiveData<User> login(@NonNull User user) {
+    public void login(@NonNull User user) {
         // local input validation - if fails, output error and return empty user
-        if (!isUsername(user.username) || !isPassword(user.password)) {
-            sUserData.setValue(User.createDefault());
-            sMsgData.setValue(sMsgs.get("toast_invalid_auth"));
+        //if (!isUsername(user.username) || !isPassword(user.password)) {
+        if (user.username.isEmpty() || user.password.isEmpty()) {
+            //sUserData.setValue(User.createDefault());
+            //sMsgData.setValue(sMsgs.get("toast_invalid_auth"));
+            sResponseCallback.onValidationError(
+                    User.createDefault(), sMsgs.get("toast_invalid_auth"));
 
-            return sUserData;
+            //return sUserData;
+            return;
         }
 
+        // TODO: make distinction between invalid user, user not found, or other non-error state
+        //       that should be pulled out of exceptions and handled similarly to above
         // attempt API call:
         // - if API call succeeds, performs callback that updates LiveData output
         // - if fails, set general error and set empty User
-        try {
+        //try {
             // API repo register call creates a user if possible and returns
             mRemoteRepo.login(user, sResponseCallback);
-        }
-        catch (Exception ex) {
-            if (!sUserData.isInitialized()) {
-                sUserData.setValue(User.createDefault());
-            }
+        //}
+        //catch (Exception ex) {
+        //    if (!sUserData.isInitialized()) {
+        //        sUserData.setValue(User.createDefault());
+        //    }
 
-            if (!sMsgData.isInitialized()) {
-                sMsgData.setValue(sMsgs.get("toast_unknown_error"));
-            }
-        }
+        //    if (!sMsgData.isInitialized()) {
+        //        sMsgData.setValue(sMsgs.get("toast_unknown_error"));
+        //    }
+        //}
 
-        return sUserData;
+        //return sUserData;
     }
 
-    public MutableLiveData<String> message () {
-        return sMsgData;
-    }
+    //public MutableLiveData<String> message () {
+    //    return sMsgData;
+    //}
 
     /**
      * https://www.geeksforgeeks.org/javascript/username-validation-in-js-regex/
@@ -142,34 +170,6 @@ public class UserViewModel extends AndroidViewModel {
         String pattern = "(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=()-])(?=\\S+$).{8,20}";
 
         return Pattern.matches(pattern, password);
-    }
-
-    // UserResponseCallback: updates LiveData (preferably upon API response)
-    private static class UserCallback implements UserResponseCallback {
-        private static MutableLiveData<User> sUserData;
-        private static MutableLiveData<String> sMsgData;
-
-        public UserCallback(
-                @NonNull MutableLiveData<User> userData, @NonNull MutableLiveData<String> msgData)
-        {
-            if (sUserData == null) {
-                sUserData = userData;
-            }
-
-            if (sMsgData == null) {
-                sMsgData = msgData;
-            }
-        }
-
-        public void onSuccess(@NonNull User user, @NonNull String message) {
-            sUserData.setValue(user);
-            sMsgData.setValue(message);
-        }
-
-        public void onError(@NonNull User user, @NonNull String message) {
-            sUserData.setValue(user);
-            sMsgData.setValue(message);
-        }
     }
 
     // Messages: stores a map of name keys and non-UI string text values

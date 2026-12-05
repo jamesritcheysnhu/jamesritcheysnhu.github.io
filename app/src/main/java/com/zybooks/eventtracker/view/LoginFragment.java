@@ -1,4 +1,4 @@
-package com.zybooks.eventtracker;
+package com.zybooks.eventtracker.view;
 
 //import static com.zybooks.eventtracker.backgroundservice.EncryptedDataStore.PREF_FILE_NAME;
 
@@ -19,10 +19,12 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import com.zybooks.eventtracker.R;
 import com.zybooks.eventtracker.apiservice.EncryptedJWTStore;
 import com.zybooks.eventtracker.apiservice.JWTStoreFactory;
 import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 //import com.zybooks.eventtracker.dbmodel.User;
+import com.zybooks.eventtracker.apiservice.UserResponseCallback;
 import com.zybooks.eventtracker.clientmodel.User;
 import com.zybooks.eventtracker.viewmodel.UserViewModel;
 import com.zybooks.eventtracker.viewmodel.UserViewModelFactory;
@@ -31,10 +33,15 @@ import com.zybooks.eventtracker.viewmodel.UserViewModelFactory;
 //  the rest of the app so it knows whether the user can access it
 //  the create account and login handlers should behave this way as well
 
+// TODO: LiveData should live in the Fragment since it is sourced from here to the callback passed
+//       into the viewmodel
 public class LoginFragment extends Fragment {
     private static LoginFragment sFragment;
     private static EncryptedJWTStore sJWTStore;
     private UserViewModel mUserViewModel;
+    private UserResponseCallback mUserCallback;
+    private MutableLiveData<User> mUserData;
+    private MutableLiveData<String> mMsgData;
 
     public LoginFragment() {
         // Required empty public constructor
@@ -68,10 +75,55 @@ public class LoginFragment extends Fragment {
         //sJWTStore = new EncryptedJWTStore(sharedPreferences);
         sJWTStore = jwtStoreFactory.create();
 
+        // set up view LiveData
+        //MutableLiveData<User> userData = mUserViewModel.register(newUser);
+        mUserData = new MutableLiveData<>();
+
+        // observe LiveData
+        // https://gullapalli-nikitha.medium.com/retrofit-implementation-using-mvvm-architecture-b7f553f39643
+        mUserData.observe(
+                getViewLifecycleOwner(),
+                new Observer<User>() {
+                    @Override
+                    public void onChanged(User userOutput) {
+                        // proceed to event list if user is valid and has id, otherwise make toast
+                        if (userOutput != null && !userOutput.remoteId.isEmpty()) {
+                            Navigation
+                                    .findNavController(rootView)
+                                    .navigate(R.id.navigation_event_list);
+                        }
+                    }
+                }
+        );
+
+        //MutableLiveData<String> msgData = mUserViewModel.message();
+        mMsgData = new MutableLiveData<>();
+
+        mMsgData.observe(
+                getViewLifecycleOwner(),
+                new Observer<String>() {
+                    @Override
+                    public void onChanged(String msgOutput) {
+                        // show error stating the user does not exist or is otherwise invalid
+                        //String msg = mUserViewModel.message().getValue();
+                        String msg = mMsgData.getValue();
+
+                        if ((msg != null) && !msg.isEmpty()) {
+                            createToast(rootView, msg).show();
+                        }
+                        else {
+                            createToast(rootView, getString(R.string.toast_invalid_user)).show();
+                        }
+                    }
+                }
+        );
+
         // set up viewmodel
         RemoteUserRepository remoteRepo = new RemoteUserRepository(sJWTStore);
+        mUserCallback = new UserCallback(mUserData, mMsgData);
         UserViewModelFactory factory =
-                new UserViewModelFactory(app, remoteRepo);
+                //new UserViewModelFactory(app, remoteRepo, mUserData, mMsgData);
+                new UserViewModelFactory(app, remoteRepo, mUserCallback);
         mUserViewModel = new ViewModelProvider(this, factory).get(UserViewModel.class);
 
         // add click callback to 'save user' button
@@ -93,42 +145,7 @@ public class LoginFragment extends Fragment {
             newUser.password = password;
 
             // register user; user token should be encrypted and stored
-            MutableLiveData<User> userData = mUserViewModel.register(newUser);
-
-            // observe LiveData
-            // https://gullapalli-nikitha.medium.com/retrofit-implementation-using-mvvm-architecture-b7f553f39643
-            userData.observe(
-                getViewLifecycleOwner(),
-                new Observer<User>() {
-                    @Override
-                    public void onChanged(User userOutput) {
-                        // proceed to event list if user is valid and has id, otherwise make toast
-                        if (userOutput != null && !userOutput.remoteId.isEmpty()) {
-                            Navigation
-                                    .findNavController(buttonView)
-                                    .navigate(R.id.navigation_event_list);
-                        }
-                    }
-                }
-            );
-            MutableLiveData<String> msgData = mUserViewModel.message();
-            msgData.observe(
-                getViewLifecycleOwner(),
-                new Observer<String>() {
-                    @Override
-                    public void onChanged(String msgOutput) {
-                        // show error stating the user does not exist or is otherwise invalid
-                        String msg = mUserViewModel.message().getValue();
-
-                        if ((msg != null) && !msg.isEmpty()) {
-                            createToast(rootView, msg).show();
-                        }
-                        else {
-                            createToast(rootView, getString(R.string.toast_invalid_user)).show();
-                        }
-                    }
-                }
-            );
+            mUserViewModel.register(newUser);
         });
 
         // add click callback to 'login' button
@@ -150,44 +167,7 @@ public class LoginFragment extends Fragment {
             authenticatingUser.password = password;
 
             // attempt to log in user; user token should be encrypted and stored
-            MutableLiveData<User> userData = mUserViewModel.login(authenticatingUser);
-
-            // observe LiveData
-            // https://gullapalli-nikitha.medium.com/retrofit-implementation-using-mvvm-architecture-b7f553f39643
-            userData.observe(
-                getViewLifecycleOwner(),
-                new Observer<User>() {
-                    @Override
-                    public void onChanged(User userOutput) {
-                        // proceed to event list if user is valid and has id, otherwise make toast
-                        if (userOutput != null && !userOutput.remoteId.isEmpty()) {
-                            Navigation
-                                    .findNavController(buttonView)
-                                    .navigate(R.id.navigation_event_list);
-                        }
-                    }
-                }
-            );
-
-            MutableLiveData<String> msgData = mUserViewModel.message();
-
-            msgData.observe(
-                getViewLifecycleOwner(),
-                new Observer<String>() {
-                    @Override
-                    public void onChanged(String msgOutput) {
-                        // show error stating the user does not exist or is otherwise invalid
-                        String msg = mUserViewModel.message().getValue();
-
-                        if ((msg != null) && !msg.isEmpty()) {
-                            createToast(rootView, msg).show();
-                        }
-                        else {
-                            createToast(rootView, getString(R.string.toast_invalid_user)).show();
-                        }
-                    }
-                }
-            );
+            mUserViewModel.login(authenticatingUser);
         });
 
         return rootView;

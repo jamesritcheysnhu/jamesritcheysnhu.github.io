@@ -1,10 +1,12 @@
-package com.zybooks.eventtracker;
+package com.zybooks.eventtracker.view;
 
 import android.os.Bundle;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceFragmentCompat;
+
+import com.zybooks.eventtracker.R;
 
 public class SettingsActivity extends AppCompatActivity {
 

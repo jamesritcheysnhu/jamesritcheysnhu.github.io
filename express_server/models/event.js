@@ -95,7 +95,9 @@ module.exports.addEvent = async function(newEvent) {
 // updateEvent: updates the event in the database
 module.exports.updateEvent = async function(id, ownerId, updatedEvent) {
 	try {
-		return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { new: true });
+		//`returnDocument: 'after'`
+		//return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { new: true });
+		return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { returnDocument: "after" });
 	}
 	catch (err) {
 		throw err;

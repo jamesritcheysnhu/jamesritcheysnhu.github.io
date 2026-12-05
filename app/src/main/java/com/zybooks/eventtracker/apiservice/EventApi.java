@@ -6,7 +6,7 @@ import com.zybooks.eventtracker.networkmodel.CreateEventRequest;
 import com.zybooks.eventtracker.networkmodel.DeleteEventResponse;
 import com.zybooks.eventtracker.networkmodel.EventResponse;
 import com.zybooks.eventtracker.networkmodel.EventsResponse;
-import com.zybooks.eventtracker.networkmodel.GetEventsRequest;
+//import com.zybooks.eventtracker.networkmodel.GetEventsRequest;
 import com.zybooks.eventtracker.networkmodel.UpdateEventRequest;
 import com.zybooks.eventtracker.networkmodel.UserResponse;
 
@@ -25,26 +25,26 @@ import retrofit2.http.Path;
 public interface EventApi {
     // GET /events
     // returns a response containing a list of Events
-    @GET("/")
+    @GET(".")
     Call<EventsResponse> getUserEvents();
 
     // POST /events
     // returns a newly created and stored Event
-    @POST("/")
+    @POST(".")
     Call<EventResponse> createUserEvent(@Body CreateEventRequest request);
 
     // GET /events/{id}
     // returns a single event
-    @GET("/{id}")
+    @GET("{id}")
     Call<EventResponse> getUserEvent(@Path("id") String id);
 
     // PUT /events/{id}
     // returns an updated event
-    @PUT("/{id}")
+    @PUT("{id}")
     Call<EventResponse> updateUserEvent(@Path("id") String id, @Body UpdateEventRequest request);
 
     // DELETE /events/{id}
     // returns an id for the deleted event
-    @DELETE("/{id}")
+    @DELETE("{id}")
     Call<DeleteEventResponse> deleteUserEvent(@Path("id") String id);
 }
