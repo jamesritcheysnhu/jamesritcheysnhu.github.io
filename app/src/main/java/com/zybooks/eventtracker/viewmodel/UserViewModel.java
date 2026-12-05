@@ -4,14 +4,12 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-//import androidx.lifecycle.MutableLiveData;
 
-import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
-//import com.zybooks.eventtracker.dbmodel.User; // database layer
-import com.zybooks.eventtracker.apiservice.UserResponseCallback;
 import com.zybooks.eventtracker.backgroundservice.MessageMap;
+import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
+import com.zybooks.eventtracker.apiservice.UserResponseCallback;
+//import com.zybooks.eventtracker.dbmodel.User; // database layer
 import com.zybooks.eventtracker.clientmodel.User; // domain layer
-//import com.zybooks.eventtracker.view.UserCallback;
 
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -30,22 +28,6 @@ public class UserViewModel extends AndroidViewModel {
     // sMsgs: possible messages for the view
     private static Messages sMsgs;
 
-    //mMsgData: error/status message sent to the view
-    //private static MutableLiveData<String> sMsgData;
-
-    // mUserData: contains the user domain LiveData object
-    //private static MutableLiveData<User> sUserData;
-
-    // TODO: No LiveData dependencies, i.e. callback interface is dependency, but handles all
-    //       responses, including local, non-error states like validation
-    /*
-    public UserViewModel (
-            @NonNull Application app,
-            @NonNull RemoteUserRepository remoteRepo,
-            @NonNull MutableLiveData<User> userData,
-            @NonNull MutableLiveData<String> msgData) {
-
-     */
     public UserViewModel(
             @NonNull Application app,
             @NonNull RemoteUserRepository remoteRepo,
@@ -59,16 +41,7 @@ public class UserViewModel extends AndroidViewModel {
             sMsgs = new Messages();
         }
 
-        //if (sUserData == null) {
-        //    sUserData = userData;
-        //}
-
-        //if (sMsgData == null) {
-        //    sMsgData = msgData;
-        //}
-
         if (sResponseCallback == null) {
-        //    sResponseCallback = new UserCallback(sUserData, sMsgData);
             sResponseCallback = userCallback;
         }
     }
@@ -77,15 +50,14 @@ public class UserViewModel extends AndroidViewModel {
         // local input validation - if fails, output error and return empty user
         //if (!isUsername(user.username) || !isPassword(user.password)) {
         if (user.username.isEmpty() || user.password.isEmpty()) {
-            //sUserData.setValue(User.createDefault());
-            //sMsgData.setValue(sMsgs.get("toast_invalid_auth"));
             sResponseCallback.onValidationError(
                     User.createDefault(), sMsgs.get("toast_invalid_auth"));
 
-            //return sUserData;
             return;
         }
 
+        // TODO: make distinction between invalid user, user not found, or other non-error state
+        //       that should be pulled out of exceptions and handled similarly to above
          // attempt API call:
          // - if API call succeeds, performs callback that updates LiveData output
          // - if fails, set general error and set empty User
@@ -101,20 +73,15 @@ public class UserViewModel extends AndroidViewModel {
             //    sMsgData.setValue(sMsgs.get("toast_unknown_error"));
             //}
         //}
-
-        //return sUserData;
     }
 
     public void login(@NonNull User user) {
         // local input validation - if fails, output error and return empty user
         //if (!isUsername(user.username) || !isPassword(user.password)) {
         if (user.username.isEmpty() || user.password.isEmpty()) {
-            //sUserData.setValue(User.createDefault());
-            //sMsgData.setValue(sMsgs.get("toast_invalid_auth"));
             sResponseCallback.onValidationError(
                     User.createDefault(), sMsgs.get("toast_invalid_auth"));
 
-            //return sUserData;
             return;
         }
 
@@ -136,13 +103,7 @@ public class UserViewModel extends AndroidViewModel {
         //        sMsgData.setValue(sMsgs.get("toast_unknown_error"));
         //    }
         //}
-
-        //return sUserData;
     }
-
-    //public MutableLiveData<String> message () {
-    //    return sMsgData;
-    //}
 
     /**
      * https://www.geeksforgeeks.org/javascript/username-validation-in-js-regex/

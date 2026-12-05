@@ -26,7 +26,7 @@ import android.widget.Toast;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.zybooks.eventtracker.R;
 import com.zybooks.eventtracker.apiservice.EncryptedJWTStore;
-import com.zybooks.eventtracker.apiservice.EventResponseCallback;
+import com.zybooks.eventtracker.apiservice.EventListResponseCallback;
 import com.zybooks.eventtracker.apiservice.JWTStoreFactory;
 import com.zybooks.eventtracker.apiservice.RemoteEventRepository;
 //import com.zybooks.eventtracker.dbmodel.Event;
@@ -47,10 +47,8 @@ public class EventListFragment extends Fragment {
     private EventListViewModel mEventListViewModel;
     private static EncryptedJWTStore sJWTStore;
     //private List<Event> mEventList;
-    private EventResponseCallback mEventListCallback;
+    private EventListResponseCallback mEventListCallback;
     private MutableLiveData<List<Event>> mEventListData;
-    private MutableLiveData<Event> mEventData;
-    private MutableLiveData<String> mRemoteIdData;
     private MutableLiveData<String> mMsgData;
 
     public EventListFragment() {
@@ -77,13 +75,6 @@ public class EventListFragment extends Fragment {
         // inflate the layout for this fragment
         View rootView = inflater.inflate(R.layout.fragment_event_list, container, false);
 
-        // get all events
-        //mEventListViewModel = new ViewModelProvider(this).get(EventListViewModel.class);
-        //mEventList = mEventListViewModel.getEvents();
-
-        //if (mEventList == null) {
-        //    return rootView;
-        //}
         // set up repository with encrypted JWT keystore located in shared preferences
         Application app = requireActivity().getApplication();
         final SharedPreferences sharedPreferences =
@@ -94,17 +85,11 @@ public class EventListFragment extends Fragment {
         RemoteEventRepository remoteRepo = new RemoteEventRepository(sJWTStore);
 
         // set up viewmodel
-        //EventListViewModelFactory factory =
-        //        new EventListViewModelFactory(
-        //                app, remoteRepo, mEventData, mEventListData, mMsgData, mRemoteIdData);
-        // TODO: assign/observe mEventData
-        // TODO: assign/observe mRemoteIdData
-        mEventListData = new MutableLiveData<>(new ArrayList<>());
-        mEventData = new MutableLiveData<>(Event.createDefault());
-        mRemoteIdData = new MutableLiveData<>("");
-        mMsgData = new MutableLiveData<>("");
-
-        mEventListCallback = new EventCallback(mEventListData, mEventData, mRemoteIdData, mMsgData);
+        //mEventListData = new MutableLiveData<>(new ArrayList<>());
+        mEventListData = new MutableLiveData<>();
+        //mMsgData = new MutableLiveData<>("");
+        mMsgData = new MutableLiveData<>();
+        mEventListCallback = new EventListCallback(mEventListData, mMsgData);
         EventListViewModelFactory factory =
                 new EventListViewModelFactory(app, remoteRepo, mEventListCallback);
         mEventListViewModel =
@@ -114,10 +99,9 @@ public class EventListFragment extends Fragment {
         View.OnClickListener onClickListener = itemView -> {
 
             // create fragment arguments containing the selected event ID
-            //int selectedEventId = (int)itemView.getTag();
             String selectedEventId = (String)itemView.getTag();
             Bundle args = new Bundle();
-            //args.putInt(EventEditFragment.ARG_EVENT_ID, selectedEventId);
+
             args.putString(EventEditFragment.ARG_EVENT_ID, selectedEventId);
 
             // replace list with details
@@ -136,7 +120,6 @@ public class EventListFragment extends Fragment {
             DividerItemDecoration.VERTICAL);
         recyclerView.addItemDecoration(divider);
 
-        // TODO: the adapter must be called after the first change is observed
         // args:
         // - onClickListener: adds item onClick event handler to each item
         // - anonymous: adds delete onClick event handler to each item
@@ -162,15 +145,11 @@ public class EventListFragment extends Fragment {
                     @Override
                     public void onChanged(String msgOutput) {
                         // show error stating the user does not exist or is otherwise invalid
-                        //String msg = mUserViewModel.message().getValue();
                         String msg = mMsgData.getValue();
 
                         if ((msg != null) && !msg.isEmpty()) {
                             createToast(rootView, msg).show();
                         }
-                        //else {
-                        //    createToast(rootView, getString(R.string.toast_invalid_user)).show();
-                        //}
                     }
                 }
         );
@@ -180,10 +159,7 @@ public class EventListFragment extends Fragment {
             (FloatingActionButton)rootView.findViewById(R.id.create_event_button);
 
         createEventButton.setOnClickListener(buttonView -> {
-            //addEvent();
-            // TODO: this 'clearing' of the bundle using -1 for id should be handled in a better way
             Bundle args = new Bundle();
-            //args.putInt(EventEditFragment.ARG_EVENT_ID, -1);
             args.putString(EventEditFragment.ARG_EVENT_ID, "");
             Navigation.findNavController(buttonView).navigate(R.id.navigation_event_edit, args);
         });
@@ -233,6 +209,11 @@ public class EventListFragment extends Fragment {
             mOnItemDeleteClickListener = onItemDeleteClickListener;
         }
 
+        /**
+         * onCreateViewHolder:
+         * set up the reusable Event view holder element, performing one-time actions
+         * assigns list item click and delete button handlers
+         */
         @NonNull
         @Override
         public EventViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -250,13 +231,10 @@ public class EventListFragment extends Fragment {
                         int latestPosition = holder.getBindingAdapterPosition();
                         Event event = Objects.requireNonNull(getItem(latestPosition));
                         mOnItemDeleteClickListener.onDeleteClick(event);
-                        // TODO:
+
                         Objects.requireNonNull(mEventListData.getValue()).remove(event);
-                        //notifyItemRemoved(event.id);
-                        //mEvents = mEventList;
 
                         if (latestPosition != RecyclerView.NO_POSITION) {
-                            //notifyItemChanged(latestPosition);
                             notifyItemRemoved(latestPosition);
                         }
                     }
@@ -265,22 +243,33 @@ public class EventListFragment extends Fragment {
             return holder;
         }
 
+        /**
+         * onBindViewHolder:
+         * sets the view holder with the current Event item's information
+         * this occurs when an Event comes into view for first time or when another Event takes
+         * place of the original contents of the holder
+         * NOTE: position is only valid upon 1st binding, use getBindingAdapterPosition()
+         * for any other instance of needing the UI list position
+         */
         @Override
         public void onBindViewHolder(EventViewHolder holder, int position) {
-            // NOTE: position is only valid upon 1st binding, use getBindingAdapterPosition()
-            //       for any other instance of needing the UI list position
             Event event = getItem(position);
             // set the Event's id for editing
-            //holder.itemView.setTag(event.id);
             holder.itemView.setTag(event.remoteId);
             holder.bind(event);
         }
 
+        // getItemCount: get the number of items in the RecyclerView Event list
         @Override
         public int getItemCount () {
             return getCurrentList().size();
         }
 
+        /**
+         * getItemId:
+         * return an existing stable id for the Event's renoteId at position if key exists or
+         * create a new id at key of remoteId if not
+         */
         @Override
         public long getItemId (int position) {
             List<Event> currentList = getCurrentList();
@@ -299,15 +288,7 @@ public class EventListFragment extends Fragment {
         }
     }
 
-    //private List<Event> mEvents;
-        // mEvents: a mutable list object that updates the primary list
-
-
-
-
-
-
-
+    // EventViewHolder: the reusable view element for an Event list item
     private static class EventViewHolder extends RecyclerView.ViewHolder {
         private final TextView mTitleTextView;
         private final TextView mDatetimeTextView;
@@ -329,6 +310,7 @@ public class EventListFragment extends Fragment {
         }
     }
 
+    // createToast: display a toast message given a string message value
     private Toast createToast (View rootView, String msg) {
         return Toast.makeText(
                 rootView.getContext(),
@@ -336,6 +318,7 @@ public class EventListFragment extends Fragment {
                 Toast.LENGTH_SHORT);
     }
 
+    // onDestroy: clean up EventListFragment
     @Override
     public void onDestroy() {
         super.onDestroy();

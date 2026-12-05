@@ -11,9 +11,7 @@ import com.zybooks.eventtracker.networkmodel.NetEvent;
 import com.zybooks.eventtracker.networkmodel.UpdateEventRequest;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -31,15 +29,6 @@ import retrofit2.converter.moshi.MoshiConverterFactory;
 public class RemoteEventRepository extends RemoteRepository {
     // mEventApi: the JSON API
     private final EventApi mEventApi;
-
-    // mEvents: the event list
-    //private List<Event> mEvents;
-
-    // mEvent: an Event used for response callbacks
-    //private Event mEvent;
-
-    // mRemoteId: a remote id used for response callbacks
-    //private String mRemoteId;
 
     public RemoteEventRepository(@NonNull EncryptedJWTStore encryptedJWTStore) {
         super(encryptedJWTStore);
@@ -70,16 +59,8 @@ public class RemoteEventRepository extends RemoteRepository {
 
         // create API
         mEventApi = retrofit.create(EventApi.class);
-
-        // create default event list
-        //mEvents = new ArrayList<Event>();
-
-        // create default event
-        //mEvent = Event.createDefault();
     }
 
-    // TODO: EventListViewModel and EventViewModel both define their own callbacks
-    //public Event createEvent (@NonNull Event event, @NonNull EventResponseCallback eventCallback) {
     public void createEvent (@NonNull Event event, @NonNull EventResponseCallback eventCallback) {
         // create the POST request object
         CreateEventRequest createRequest =
@@ -153,12 +134,9 @@ public class RemoteEventRepository extends RemoteRepository {
                 eventCallback.onCreateError(newEvent, newMsg);
             }
         });
-
-        //return mEvent;
     }
 
-    //public List<Event> getEvents (@NonNull EventResponseCallback eventCallback)
-    public void getEvents (@NonNull EventResponseCallback eventCallback) {
+    public void getEvents (@NonNull EventListResponseCallback eventCallback) {
         // set API function handle
         Call<EventsResponse> call = mEventApi.getUserEvents();
 
@@ -382,7 +360,7 @@ public class RemoteEventRepository extends RemoteRepository {
 
     //public String deleteEvent (
     public void deleteEvent (
-            @NonNull String remoteId, @NonNull EventResponseCallback eventCallback)
+            @NonNull String remoteId, @NonNull EventListResponseCallback eventListCallback)
     {
         // set API function handle
         Call<DeleteEventResponse> call = mEventApi.deleteUserEvent(remoteId);
@@ -406,7 +384,7 @@ public class RemoteEventRepository extends RemoteRepository {
                     newMsg = res.body().msg;
 
                     // notify client of successful Event deletion
-                    eventCallback.onDeleteSuccess(remoteId, newMsg);
+                    eventListCallback.onDeleteSuccess(newMsg);
                 }
                 else {
                     // client-side message; value dependent on status
@@ -428,7 +406,7 @@ public class RemoteEventRepository extends RemoteRepository {
                     newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onDeleteError(remoteId, newMsg);
+                    eventListCallback.onDeleteError(newMsg);
                 }
             }
 
@@ -440,11 +418,9 @@ public class RemoteEventRepository extends RemoteRepository {
                 String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onDeleteError(remoteId, newMsg);
+                eventListCallback.onDeleteError(newMsg);
             }
         });
-
-        //return mRemoteId;
     }
 
     // createDomainEventsFromResponse: convert incoming event list response into domain events list

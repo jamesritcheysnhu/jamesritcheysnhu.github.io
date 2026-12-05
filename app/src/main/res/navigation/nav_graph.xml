@@ -22,8 +22,8 @@
         tools:layout="@layout/fragment_event_edit">
         <argument
             android:name="event_id"
-            android:defaultValue="1"
-            app:argType="integer" />
+            android:defaultValue=""
+            app:argType="string" />
     </fragment>
 
     <fragment
