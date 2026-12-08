@@ -1,16 +1,10 @@
 package com.zybooks.eventtracker.apiservice;
 
-import com.zybooks.eventtracker.networkmodel.AuthenticateRequest;
-
 import com.zybooks.eventtracker.networkmodel.CreateEventRequest;
-import com.zybooks.eventtracker.networkmodel.DeleteEventResponse;
+import com.zybooks.eventtracker.networkmodel.UpdateEventRequest;
 import com.zybooks.eventtracker.networkmodel.EventResponse;
 import com.zybooks.eventtracker.networkmodel.EventsResponse;
-//import com.zybooks.eventtracker.networkmodel.GetEventsRequest;
-import com.zybooks.eventtracker.networkmodel.UpdateEventRequest;
-import com.zybooks.eventtracker.networkmodel.UserResponse;
-
-import java.util.List;
+import com.zybooks.eventtracker.networkmodel.DeleteEventResponse;
 
 import retrofit2.Call;
 import retrofit2.http.Body;

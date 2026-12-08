@@ -7,8 +7,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
@@ -24,35 +25,19 @@ import com.zybooks.eventtracker.apiservice.EncryptedJWTStore;
 import com.zybooks.eventtracker.apiservice.JWTStoreFactory;
 import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
 //import com.zybooks.eventtracker.dbmodel.User;
-import com.zybooks.eventtracker.apiservice.UserResponseCallback;
 import com.zybooks.eventtracker.clientmodel.User;
 import com.zybooks.eventtracker.viewmodel.UserViewModel;
 import com.zybooks.eventtracker.viewmodel.UserViewModelFactory;
 
-// TODO: the user should be set on the event list and
-//  the rest of the app so it knows whether the user can access it
-//  the create account and login handlers should behave this way as well
 
-// TODO: LiveData should live in the Fragment since it is sourced from here to the callback passed
-//       into the viewmodel
+
 public class LoginFragment extends Fragment {
-    private static LoginFragment sFragment;
-    private static EncryptedJWTStore sJWTStore;
     private UserViewModel mUserViewModel;
-    private UserResponseCallback mUserCallback;
-    private MutableLiveData<User> mUserData;
-    private MutableLiveData<String> mMsgData;
+
+
 
     public LoginFragment() {
         // Required empty public constructor
-    }
-
-    public static LoginFragment newInstance() {
-        if (sFragment == null) {
-            sFragment = new LoginFragment();
-        }
-
-        return sFragment;
     }
 
     @Override
@@ -72,16 +57,22 @@ public class LoginFragment extends Fragment {
                 app.getSharedPreferences(
                         app.getString(R.string.pref_file_name), Context.MODE_PRIVATE);
         JWTStoreFactory jwtStoreFactory = new JWTStoreFactory(sharedPreferences);
-        //sJWTStore = new EncryptedJWTStore(sharedPreferences);
-        sJWTStore = jwtStoreFactory.create();
+        EncryptedJWTStore jwtStore = jwtStoreFactory.create();
 
-        // set up view LiveData
-        //MutableLiveData<User> userData = mUserViewModel.register(newUser);
-        mUserData = new MutableLiveData<>();
+        // set up viewmodel
+        RemoteUserRepository remoteRepo = new RemoteUserRepository(jwtStore);
+        UserViewModelFactory factory =
+                new UserViewModelFactory(app, remoteRepo);
+        mUserViewModel = new ViewModelProvider(this, factory).get(UserViewModel.class);
 
+        return rootView;
+    }
+
+    @Override
+    public void onViewCreated (@NonNull View rootView, @Nullable Bundle savedInstanceState) {
         // observe LiveData
         // https://gullapalli-nikitha.medium.com/retrofit-implementation-using-mvvm-architecture-b7f553f39643
-        mUserData.observe(
+        mUserViewModel.userData().observe(
                 getViewLifecycleOwner(),
                 new Observer<User>() {
                     @Override
@@ -97,16 +88,14 @@ public class LoginFragment extends Fragment {
         );
 
         //MutableLiveData<String> msgData = mUserViewModel.message();
-        mMsgData = new MutableLiveData<>();
 
-        mMsgData.observe(
+        mUserViewModel.msgData().observe(
                 getViewLifecycleOwner(),
                 new Observer<String>() {
                     @Override
                     public void onChanged(String msgOutput) {
                         // show error stating the user does not exist or is otherwise invalid
-                        //String msg = mUserViewModel.message().getValue();
-                        String msg = mMsgData.getValue();
+                        String msg = mUserViewModel.msgData().getValue();
 
                         if ((msg != null) && !msg.isEmpty()) {
                             createToast(rootView, msg).show();
@@ -118,13 +107,7 @@ public class LoginFragment extends Fragment {
                 }
         );
 
-        // set up viewmodel
-        RemoteUserRepository remoteRepo = new RemoteUserRepository(sJWTStore);
-        mUserCallback = new UserCallback(mUserData, mMsgData);
-        UserViewModelFactory factory =
-                //new UserViewModelFactory(app, remoteRepo, mUserData, mMsgData);
-                new UserViewModelFactory(app, remoteRepo, mUserCallback);
-        mUserViewModel = new ViewModelProvider(this, factory).get(UserViewModel.class);
+
 
         // add click callback to 'save user' button
         Button saveUserButton =
@@ -169,8 +152,6 @@ public class LoginFragment extends Fragment {
             // attempt to log in user; user token should be encrypted and stored
             mUserViewModel.login(authenticatingUser);
         });
-
-        return rootView;
     }
 
     private Toast createToast (View rootView, String msg) {
@@ -178,13 +159,5 @@ public class LoginFragment extends Fragment {
                 rootView.getContext(),
                 msg,
                 Toast.LENGTH_SHORT);
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-
-        getParentFragmentManager()
-            .beginTransaction().remove((Fragment)this).commitAllowingStateLoss();
     }
 }

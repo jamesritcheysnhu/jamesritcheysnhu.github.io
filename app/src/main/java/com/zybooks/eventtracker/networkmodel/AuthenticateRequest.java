@@ -1,7 +1,5 @@
 package com.zybooks.eventtracker.networkmodel;
 
-import com.squareup.moshi.Json;
-
 // AuthenticateRequest: stores a PLAINTEXT username and password to send to the server API
 public class AuthenticateRequest {
     public String username;

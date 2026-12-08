@@ -5,35 +5,32 @@ import androidx.annotation.NonNull;
 import java.time.Instant;
 
 // TODO: this model is to be used in place of dbmodel.Event temporarily
-
-// TODO: Events should be owned by a particular user
-//       the remote user id is derived from the JWT and stored once as any id would be,
-//       as are all other remote ids
-//       remote ids are null unless a connection can be made and syncs
+// TODO: remote ids are null unless a connection can be made and syncs
+// TODO/NOTE: owner id is unnecessary on client with no admin feature
 
 public class Event {
-    public int id;  // the local (offline) secondary id
+    // id: the local (offline) secondary id
+    public int id;
 
-    public String remoteId;  // the primary remote database identifier
+    // remoteId: the primary remote database identifier
+    public String remoteId;
 
-    //public String ownerId;  // the id of the user that owns this event
+    // ownerId: the id of the user that owns this event
+    //public String ownerId;
 
+    // title: the event's title
     @NonNull
     public String title;
 
+    // location: the event's location
     public String location;
 
-    public long datetime;  // Unix timestamp
+    // datetime: Unix timestamp
+    public long datetime;
 
+    // description: the event's description
     public String description;
 
-    /*
-    private Event (
-            int id, String remoteId,
-            String ownerId, @NonNull String title,
-            String location, long datetime,
-            String description)
-     */
     private Event (
             int id, String remoteId,
             @NonNull String title, String location,

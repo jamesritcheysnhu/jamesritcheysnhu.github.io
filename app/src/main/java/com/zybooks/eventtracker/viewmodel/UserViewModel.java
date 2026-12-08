@@ -4,6 +4,8 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 import com.zybooks.eventtracker.backgroundservice.MessageMap;
 import com.zybooks.eventtracker.apiservice.RemoteUserRepository;
@@ -17,92 +19,97 @@ import java.util.regex.Pattern;
 // TODO: repo will be temporarily unused for an online-only experience.
 //       future iterations will use repo as local offline mode storage.
 
-// TODO: validation (failure in particular) shouldn't fall under exceptional conditions
+
+
 public class UserViewModel extends AndroidViewModel {
-    // sResponseCallback: injects LiveData into repo; callback executes when accessing repo
-    private static UserResponseCallback sResponseCallback;
-
-    // mRemoteRepo: the remote API access point
-    private static RemoteUserRepository mRemoteRepo;
-
     // sMsgs: possible messages for the view
     private static Messages sMsgs;
 
-    public UserViewModel(
-            @NonNull Application app,
-            @NonNull RemoteUserRepository remoteRepo,
-            @NonNull UserResponseCallback userCallback)
-    {
-        super(app);
+    // mResponseCallback: injects LiveData into repo; callback executes when accessing repo
+    private final UserResponseCallback mResponseCallback;
 
-        mRemoteRepo = remoteRepo;
+    // mRemoteRepo: the remote API access point
+    private final RemoteUserRepository mRemoteRepo;
+
+    // mUserData: persistent User for interacting w/ view
+    private final MutableLiveData<User> mUserData;
+
+    // mMsgData: persistent message holder for displaying in view
+    private final MutableLiveData<String> mMsgData;
+
+
+
+    public UserViewModel(@NonNull Application app, @NonNull RemoteUserRepository remoteRepo) {
+        super(app);
 
         if (sMsgs == null) {
             sMsgs = new Messages();
         }
 
-        if (sResponseCallback == null) {
-            sResponseCallback = userCallback;
-        }
+        mRemoteRepo = remoteRepo;
+        mUserData = new MutableLiveData<>();
+        mMsgData = new MutableLiveData<>();
+        mResponseCallback = new UserCallback(mUserData, mMsgData);
     }
 
-    public void register(@NonNull User user) {
+    // userData: the User LiveData object with username and password to be sent to the repo
+    public @NonNull LiveData<User> userData () {
+        return mUserData;
+    }
+
+    // msgData: return a read-only LiveData message string
+    public @NonNull LiveData<String> msgData () {
+        return mMsgData;
+    }
+
+    // register: validate and register a new user
+    public void register (@NonNull User user) {
         // local input validation - if fails, output error and return empty user
-        //if (!isUsername(user.username) || !isPassword(user.password)) {
-        if (user.username.isEmpty() || user.password.isEmpty()) {
-            sResponseCallback.onValidationError(
-                    User.createDefault(), sMsgs.get("toast_invalid_auth"));
+        if (!isUsername(user.username) || !isPassword(user.password)) {
+            String newMsg = "";
+
+            if (!isUsername(user.username)) {
+                newMsg = sMsgs.get("toast_username_validation_error");
+
+            }
+
+            if (!isPassword(user.password)) {
+                newMsg = newMsg
+                        + ((!isUsername(user.username)) ? ";" : "")
+                        + sMsgs.get("toast_password_validation_error");
+            }
+
+            mResponseCallback.onValidationError(User.createDefault(), newMsg);
 
             return;
         }
 
-        // TODO: make distinction between invalid user, user not found, or other non-error state
-        //       that should be pulled out of exceptions and handled similarly to above
-         // attempt API call:
-         // - if API call succeeds, performs callback that updates LiveData output
-         // - if fails, set general error and set empty User
-        //try {
-            mRemoteRepo.register(user, sResponseCallback);
-        //}
-        //catch (Exception ex) {
-            //if (!sUserData.isInitialized()) {
-            //    sUserData.setValue(User.createDefault());
-            //}
-
-            //if (!sMsgData.isInitialized()) {
-            //    sMsgData.setValue(sMsgs.get("toast_unknown_error"));
-            //}
-        //}
+        mRemoteRepo.register(user, mResponseCallback);
     }
 
-    public void login(@NonNull User user) {
+    // login: authenticate a user's username and password
+    public void login (@NonNull User user) {
         // local input validation - if fails, output error and return empty user
-        //if (!isUsername(user.username) || !isPassword(user.password)) {
-        if (user.username.isEmpty() || user.password.isEmpty()) {
-            sResponseCallback.onValidationError(
-                    User.createDefault(), sMsgs.get("toast_invalid_auth"));
+        if (!isUsername(user.username) || !isPassword(user.password)) {
+            String newMsg = "";
+
+            if (!isUsername(user.username)) {
+                newMsg = sMsgs.get("toast_username_validation_error");
+
+            }
+
+            if (!isPassword(user.password)) {
+                newMsg = newMsg
+                        + ((!isUsername(user.username)) ? "; " : "")
+                        + sMsgs.get("toast_password_validation_error");
+            }
+
+            mResponseCallback.onValidationError(User.createDefault(), newMsg);
 
             return;
         }
 
-        // TODO: make distinction between invalid user, user not found, or other non-error state
-        //       that should be pulled out of exceptions and handled similarly to above
-        // attempt API call:
-        // - if API call succeeds, performs callback that updates LiveData output
-        // - if fails, set general error and set empty User
-        //try {
-            // API repo register call creates a user if possible and returns
-            mRemoteRepo.login(user, sResponseCallback);
-        //}
-        //catch (Exception ex) {
-        //    if (!sUserData.isInitialized()) {
-        //        sUserData.setValue(User.createDefault());
-        //    }
-
-        //    if (!sMsgData.isInitialized()) {
-        //        sMsgData.setValue(sMsgs.get("toast_unknown_error"));
-        //    }
-        //}
+        mRemoteRepo.login(user, mResponseCallback);
     }
 
     /**
@@ -140,7 +147,9 @@ public class UserViewModel extends AndroidViewModel {
         public Messages() {
             this.mMessages = Map.of(
                     "toast_invalid_auth", "Invalid username or password",
-                    "toast_unknown_error", "Unknown error"
+                    "toast_unknown_error", "Unknown error",
+                    "toast_username_validation_error", "username: between 8 and 20 characters, and start with a letter",
+                    "toast_password_validation_error", "password: between 8 and 20 characters (alpha, numeric, & symbols [@#$%^&-+=()])"
             );
         }
 

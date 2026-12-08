@@ -9,6 +9,6 @@ public interface EventListResponseCallback {
     void onGetAllSuccess(@NonNull List<Event> events, @NonNull String message);
     void onGetAllError(@NonNull List<Event> events, @NonNull String message);
 
-    void onDeleteSuccess(@NonNull String message);
+    void onDeleteSuccess(@NonNull String id, @NonNull String message);
     void onDeleteError(@NonNull String message);
 }

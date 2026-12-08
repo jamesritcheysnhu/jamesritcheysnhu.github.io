@@ -2,6 +2,8 @@ package com.zybooks.eventtracker.apiservice;
 
 import androidx.annotation.NonNull;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 
@@ -12,13 +14,6 @@ import okhttp3.Response;
 // AuthInterceptor: all requests requiring authentication sent here
 // https://gist.github.com/CreatorB/2a4fc4c92bf93d99b81aa19276ef44ac
 public class AuthInterceptor implements Interceptor {
-
-    //private final String mAuthToken;
-
-    //public AuthInterceptor(String token) {
-    //    this.mAuthToken = token;
-    //}
-
     private final EncryptedJWTStore mJWTStore;
 
     public AuthInterceptor (@NonNull EncryptedJWTStore jwtStore) {
@@ -27,7 +22,7 @@ public class AuthInterceptor implements Interceptor {
 
     @NonNull
     @Override
-    public Response intercept(Chain chain) throws IOException {
+    public Response intercept(@NotNull Chain chain) throws IOException {
         // get the decrypted token string
         String decryptedToken = "";
 

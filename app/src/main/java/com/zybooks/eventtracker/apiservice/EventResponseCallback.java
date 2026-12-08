@@ -1,7 +1,6 @@
 package com.zybooks.eventtracker.apiservice;
 
 import androidx.annotation.NonNull;
-import java.util.List;
 
 import com.zybooks.eventtracker.clientmodel.Event;
 

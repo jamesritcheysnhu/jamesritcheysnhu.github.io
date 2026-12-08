@@ -17,24 +17,21 @@ public class EventListViewModelFactory implements ViewModelProvider.Factory {
     // mRemoteRepo: the remote repository
     private final RemoteEventRepository mRemoteRepo;
 
-    // mEventCallback: the view-related methods executed upon viewmodel action
-    private final EventListResponseCallback mEventListCallback;
+
 
     public EventListViewModelFactory (
             @NonNull Application app,
-            @NonNull RemoteEventRepository remoteRepo,
-            @NonNull EventListResponseCallback eventCallback)
+            @NonNull RemoteEventRepository remoteRepo)
     {
         mApp = app;
         mRemoteRepo = remoteRepo;
-        mEventListCallback = eventCallback;
     }
 
     @NonNull
     @Override
     public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
         if (modelClass.isAssignableFrom(EventListViewModel.class)) {
-            return (T)new EventListViewModel(mApp, mRemoteRepo, mEventListCallback);
+            return (T)new EventListViewModel(mApp, mRemoteRepo);
         }
         throw new IllegalArgumentException("Unknown ViewModel class");
     }

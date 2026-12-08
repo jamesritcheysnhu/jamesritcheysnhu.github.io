@@ -1,4 +1,4 @@
-package com.zybooks.eventtracker.view;
+package com.zybooks.eventtracker.viewmodel;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
@@ -19,17 +19,17 @@ class UserCallback implements UserResponseCallback {
     }
 
     public void onSuccess(@NonNull User user, @NonNull String message) {
-        mUserData.setValue(user);
-        mMsgData.setValue(message);
+        mUserData.postValue(user);
+        mMsgData.postValue(message);
     }
 
     public void onValidationError(@NonNull User user, @NonNull String message) {
-        mUserData.setValue(user);
-        mMsgData.setValue(message);
+        mUserData.postValue(user);
+        mMsgData.postValue(message);
     }
 
     public void onError(@NonNull User user, @NonNull String message) {
-        mUserData.setValue(user);
-        mMsgData.setValue(message);
+        mUserData.postValue(user);
+        mMsgData.postValue(message);
     }
 }

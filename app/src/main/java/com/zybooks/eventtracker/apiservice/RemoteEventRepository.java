@@ -376,15 +376,17 @@ public class RemoteEventRepository extends RemoteRepository {
                                 && isDeleteEventOK(res)
                                 && isDeleteEventMsgOK(res);
 
+                String newId;
                 String newMsg;
 
                 // TODO: event does not currently have a local id so set to 0
                 //       this will change when the local db storage is reimplemented
                 if (isAllOK) {
+                    newId = res.body().id;
                     newMsg = res.body().msg;
 
                     // notify client of successful Event deletion
-                    eventListCallback.onDeleteSuccess(newMsg);
+                    eventListCallback.onDeleteSuccess(newId, newMsg);
                 }
                 else {
                     // client-side message; value dependent on status
@@ -536,15 +538,15 @@ public class RemoteEventRepository extends RemoteRepository {
     }
 
     private boolean isEventMsgOK (Response<EventResponse> res) {
-        return (res.body() != null) && (res.body().msg != null) && !res.body().msg.isEmpty();
+        return (res.body() != null) && (res.body().msg != null);
     }
 
     private boolean isEventsMsgOK (Response<EventsResponse> res) {
-        return (res.body() != null) && (res.body().msg != null) && !res.body().msg.isEmpty();
+        return (res.body() != null) && (res.body().msg != null);
     }
 
     private boolean isDeleteEventMsgOK(Response<DeleteEventResponse> res) {
-        return (res.body() != null) && (res.body().msg != null) && !res.body().msg.isEmpty();
+        return (res.body() != null) && (res.body().msg != null);
     }
 
     private boolean isEventOK (Response<EventResponse> res) {

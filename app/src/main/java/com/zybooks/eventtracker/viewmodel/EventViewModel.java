@@ -5,6 +5,8 @@ import android.widget.DatePicker;
 import android.widget.TimePicker;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 import com.zybooks.eventtracker.apiservice.EventResponseCallback;
 import com.zybooks.eventtracker.apiservice.RemoteEventRepository;
@@ -21,74 +23,95 @@ import java.util.Map;
 
 // TODO: datetime helper functions should be factored out into their own class
 public class EventViewModel extends AndroidViewModel {
-    // sResponseCallback: injects LiveData into repo; callback executes when accessing repo
-    private static EventResponseCallback sResponseCallback;
-
-    // mRemoteRepo: the remote API access point
-    private static RemoteEventRepository mRemoteRepo;
-
     // sMsgs: possible messages for the view
     private static Messages sMsgs;
 
-    public EventViewModel(
+    // mResponseCallback: injects LiveData into repo; callback executes when accessing repo
+    private final EventResponseCallback mResponseCallback;
+
+    // mRemoteRepo: the remote API access point
+    private final RemoteEventRepository mRemoteRepo;
+
+    // mEventData: persistent Event for interacting w/ view
+    private final MutableLiveData<Event> mEventData;
+
+    // mMsgData: persistent message holder for displaying in view
+    private final MutableLiveData<String> mMsgData;
+
+
+
+    public EventViewModel (
             @NonNull Application app,
-            @NonNull RemoteEventRepository remoteRepo,
-            @NonNull EventResponseCallback eventCallback)
+            @NonNull RemoteEventRepository remoteRepo)
     {
         super(app);
-
-        mRemoteRepo = remoteRepo;
 
         if (sMsgs == null) {
             sMsgs = new Messages();
         }
 
-        if (sResponseCallback == null) {
-            sResponseCallback = eventCallback;
-        }
+        mRemoteRepo = remoteRepo;
+        mEventData = new MutableLiveData<>();
+        mMsgData = new MutableLiveData<>();
+        mResponseCallback = new EventCallback(mEventData, mMsgData);
     }
 
-    //public Event addEvent(
-    //        String title, String location, long timestamp, String description)
-    //{
-    public void createEvent(Event event) {
-        // TODO: perform input validation
+    // eventData: return a read-only LiveData Event object
+    public @NonNull LiveData<Event> eventData () {
+        return mEventData;
+    }
 
-        //if (title.isEmpty()) {
-        //    return null;
-        //}
+    // msgData: return a read-only LiveData message string
+    public @NonNull LiveData<String> msgData () {
+        return mMsgData;
+    }
+
+    // createEvent: send a valid event to the repo or return a validation message
+    public void createEvent (Event event) {
+        if (event == null) {
+            mResponseCallback.onUpdateError(Event.createDefault(), sMsgs.get("toast_unknown_error"));
+
+            return;
+        }
+
+        // perform basic input validation
+        if (event.title.isEmpty()) {
+            mResponseCallback.onUpdateError(event, sMsgs.get("toast_title_blank"));
+
+            return;
+        }
 
         Event newEvent = Event.createDefault();
 
-        //newEvent.title = title;
-        //newEvent.location = location;
-        //newEvent.datetime = timestamp;
-        //newEvent.description = description;
-        //mEventRepo.addEvent(newEvent);
         newEvent.title = event.title;
         newEvent.location = event.location;
         newEvent.datetime = event.datetime;
         newEvent.description = event.description;
 
-        mRemoteRepo.createEvent(event, sResponseCallback);
+        mRemoteRepo.createEvent(event, mResponseCallback);
     }
 
     // getEvent: loads the initial event for editing
-    //public Event getEvent(int id) {
-    //    return mEventRepo.getEvent(id);
-    //}
     public void getEvent(String remoteId) {
-        mRemoteRepo.getEvent(remoteId, sResponseCallback);
+        mRemoteRepo.getEvent(remoteId, mResponseCallback);
     }
 
     // updateEvent: stores the edits made to the Event
-    //public void updateEvent(Event event) {
-    //    mEventRepo.updateEvent(event);
-    //}
     public void updateEvent(Event event) {
-            // TODO: perform input validation
+        if (event == null) {
+            mResponseCallback.onUpdateError(Event.createDefault(), sMsgs.get("toast_unknown_error"));
 
-            mRemoteRepo.updateEvent(event.remoteId, event, sResponseCallback);
+            return;
+        }
+
+        // perform basic input validation
+        if (event.title.isEmpty()) {
+            mResponseCallback.onUpdateError(event, sMsgs.get("toast_title_blank"));
+
+            return;
+        }
+
+        mRemoteRepo.updateEvent(event.remoteId, event, mResponseCallback);
     }
 
     // convertPickersToTimestamp: converts mm/dd/yy pickers to storable datetime value
@@ -144,7 +167,8 @@ public class EventViewModel extends AndroidViewModel {
 
         public Messages() {
             this.mMessages = Map.of(
-                    "toast_unknown_error", "Unknown error"
+                    "toast_unknown_error", "Unknown error",
+                    "toast_title_blank", "Title cannot be blank"
             );
         }
 

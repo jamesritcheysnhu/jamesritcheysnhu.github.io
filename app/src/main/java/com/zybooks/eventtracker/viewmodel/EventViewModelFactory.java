@@ -6,7 +6,6 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.zybooks.eventtracker.apiservice.EventResponseCallback;
 import com.zybooks.eventtracker.apiservice.RemoteEventRepository;
 
 public class EventViewModelFactory implements ViewModelProvider.Factory {
@@ -16,24 +15,21 @@ public class EventViewModelFactory implements ViewModelProvider.Factory {
     // mRemoteRepo: the remote repository
     private final RemoteEventRepository mRemoteRepo;
 
-    // mEventCallback: the view-related methods executed upon viewmodel action
-    private final EventResponseCallback mEventCallback;
+
 
     public EventViewModelFactory (
             @NonNull Application app,
-            @NonNull RemoteEventRepository remoteRepo,
-            @NonNull EventResponseCallback eventCallback)
+            @NonNull RemoteEventRepository remoteRepo)
     {
         mApp = app;
         mRemoteRepo = remoteRepo;
-        mEventCallback = eventCallback;
     }
 
     @NonNull
     @Override
     public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
         if (modelClass.isAssignableFrom(EventViewModel.class)) {
-            return (T)new EventViewModel(mApp, mRemoteRepo, mEventCallback);
+            return (T)new EventViewModel(mApp, mRemoteRepo);
         }
         throw new IllegalArgumentException("Unknown ViewModel class");
     }

@@ -3,7 +3,6 @@ package com.zybooks.eventtracker.apiservice;
 import androidx.annotation.NonNull;
 
 import com.zybooks.eventtracker.backgroundservice.MessageMap;
-import com.zybooks.eventtracker.clientmodel.User;
 
 import java.util.Map;
 
@@ -14,24 +13,13 @@ class RemoteRepository {
     // sMsgs: possible messages for the view
     protected static Messages sMsgs;
 
-    // mMsg: error/status message
-    //protected String mMsg;
-
-    // mUser: the user
-    //protected User mUser;
-
     public RemoteRepository(@NonNull EncryptedJWTStore encryptedJWTStore) {
         if (sMsgs == null) {
             sMsgs = new Messages();
         }
 
         mJWTStore = encryptedJWTStore;
-        //mMsg = "";
     }
-
-    //public String message() {
-    //    return mMsg;
-    //}
 
     protected String buildErrorMessage (@NonNull String clientMsg, @NonNull String serverMsg) {
         String msg = "Client response: " + clientMsg + "; ";

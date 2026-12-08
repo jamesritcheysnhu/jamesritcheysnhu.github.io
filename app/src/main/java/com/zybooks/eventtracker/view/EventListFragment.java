@@ -6,9 +6,8 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-//import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
@@ -26,7 +25,6 @@ import android.widget.Toast;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.zybooks.eventtracker.R;
 import com.zybooks.eventtracker.apiservice.EncryptedJWTStore;
-import com.zybooks.eventtracker.apiservice.EventListResponseCallback;
 import com.zybooks.eventtracker.apiservice.JWTStoreFactory;
 import com.zybooks.eventtracker.apiservice.RemoteEventRepository;
 //import com.zybooks.eventtracker.dbmodel.Event;
@@ -43,24 +41,10 @@ import java.util.Objects;
 
 // TODO: notification is not destroyed upon event's removal
 public class EventListFragment extends Fragment {
-    private static EventListFragment sFragment;
     private EventListViewModel mEventListViewModel;
-    private static EncryptedJWTStore sJWTStore;
-    //private List<Event> mEventList;
-    private EventListResponseCallback mEventListCallback;
-    private MutableLiveData<List<Event>> mEventListData;
-    private MutableLiveData<String> mMsgData;
 
     public EventListFragment() {
         // Required empty public constructor
-    }
-
-    public static EventListFragment newInstance() {
-        if (sFragment == null) {
-            sFragment = new EventListFragment();
-        }
-
-        return sFragment;
     }
 
     @Override
@@ -73,7 +57,8 @@ public class EventListFragment extends Fragment {
             LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
     {
         // inflate the layout for this fragment
-        View rootView = inflater.inflate(R.layout.fragment_event_list, container, false);
+        View rootView =
+                inflater.inflate(R.layout.fragment_event_list, container, false);
 
         // set up repository with encrypted JWT keystore located in shared preferences
         Application app = requireActivity().getApplication();
@@ -81,20 +66,20 @@ public class EventListFragment extends Fragment {
                 app.getSharedPreferences(
                         app.getString(R.string.pref_file_name), Context.MODE_PRIVATE);
         JWTStoreFactory jwtStoreFactory = new JWTStoreFactory(sharedPreferences);
-        sJWTStore = jwtStoreFactory.create();
-        RemoteEventRepository remoteRepo = new RemoteEventRepository(sJWTStore);
+        EncryptedJWTStore jwtStore = jwtStoreFactory.create();
+        RemoteEventRepository remoteRepo = new RemoteEventRepository(jwtStore);
 
         // set up viewmodel
-        //mEventListData = new MutableLiveData<>(new ArrayList<>());
-        mEventListData = new MutableLiveData<>();
-        //mMsgData = new MutableLiveData<>("");
-        mMsgData = new MutableLiveData<>();
-        mEventListCallback = new EventListCallback(mEventListData, mMsgData);
         EventListViewModelFactory factory =
-                new EventListViewModelFactory(app, remoteRepo, mEventListCallback);
+                new EventListViewModelFactory(app, remoteRepo);
         mEventListViewModel =
                 new ViewModelProvider(this, factory).get(EventListViewModel.class);
 
+        return rootView;
+    }
+
+    @Override
+    public void onViewCreated (@NonNull View rootView, @Nullable Bundle savedInstanceState) {
         // click listeners for the RecyclerView ViewHolder items
         View.OnClickListener onClickListener = itemView -> {
 
@@ -117,7 +102,7 @@ public class EventListFragment extends Fragment {
 
         // add a divider decoration
         DividerItemDecoration divider = new DividerItemDecoration(recyclerView.getContext(),
-            DividerItemDecoration.VERTICAL);
+                DividerItemDecoration.VERTICAL);
         recyclerView.addItemDecoration(divider);
 
         // args:
@@ -129,23 +114,23 @@ public class EventListFragment extends Fragment {
         recyclerView.setAdapter(adapter);
 
         // observe LiveData for overall list changes
-        mEventListData.observe(
+        mEventListViewModel.eventListData().observe(
                 getViewLifecycleOwner(),
                 new Observer<List<Event>>() {
                     @Override
                     public void onChanged(List<Event> eventListOutput) {
-                        adapter.submitList(eventListOutput);
+                        adapter.submitList(new ArrayList<>(eventListOutput));
                     }
                 }
         );
 
-        mMsgData.observe(
+        mEventListViewModel.msgData().observe(
                 getViewLifecycleOwner(),
                 new Observer<String>() {
                     @Override
                     public void onChanged(String msgOutput) {
                         // show error stating the user does not exist or is otherwise invalid
-                        String msg = mMsgData.getValue();
+                        String msg = mEventListViewModel.msgData().getValue();
 
                         if ((msg != null) && !msg.isEmpty()) {
                             createToast(rootView, msg).show();
@@ -156,7 +141,7 @@ public class EventListFragment extends Fragment {
 
         // add click callback to 'add new event' button
         FloatingActionButton createEventButton =
-            (FloatingActionButton)rootView.findViewById(R.id.create_event_button);
+                (FloatingActionButton)rootView.findViewById(R.id.create_event_button);
 
         createEventButton.setOnClickListener(buttonView -> {
             Bundle args = new Bundle();
@@ -166,8 +151,6 @@ public class EventListFragment extends Fragment {
 
         // get live data list
         mEventListViewModel.getEvents();
-
-        return rootView;
     }
 
     // interface for attaching delete listeners to each item
@@ -232,11 +215,13 @@ public class EventListFragment extends Fragment {
                         Event event = Objects.requireNonNull(getItem(latestPosition));
                         mOnItemDeleteClickListener.onDeleteClick(event);
 
-                        Objects.requireNonNull(mEventListData.getValue()).remove(event);
+                        //Objects
+                        //        .requireNonNull(mEventListViewModel.eventListData().getValue())
+                        //        .remove(event);
 
-                        if (latestPosition != RecyclerView.NO_POSITION) {
-                            notifyItemRemoved(latestPosition);
-                        }
+                        //if (latestPosition != RecyclerView.NO_POSITION) {
+                        //    notifyItemRemoved(latestPosition);
+                        //}
                     }
             );
 
@@ -316,14 +301,5 @@ public class EventListFragment extends Fragment {
                 rootView.getContext(),
                 msg,
                 Toast.LENGTH_SHORT);
-    }
-
-    // onDestroy: clean up EventListFragment
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-
-        getParentFragmentManager()
-            .beginTransaction().remove((Fragment)this).commitAllowingStateLoss();
     }
 }

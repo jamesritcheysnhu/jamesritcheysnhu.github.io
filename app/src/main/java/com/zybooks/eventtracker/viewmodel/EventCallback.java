@@ -1,4 +1,4 @@
-package com.zybooks.eventtracker.view;
+package com.zybooks.eventtracker.viewmodel;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
@@ -22,32 +22,36 @@ class EventCallback implements EventResponseCallback {
     }
 
     public void onCreateSuccess(@NonNull Event event, @NonNull String message) {
-        mEventData.setValue(event);
-        mMsgData.setValue(message);
+        mEventData.postValue(event);
+        mMsgData.postValue(message);
     }
 
     public void onCreateError(@NonNull Event event, @NonNull String message) {
-        //mEventData.setValue(event);
-        mMsgData.setValue(message);
+        //mEventData.postValue(event);
+        mMsgData.postValue(message);
     }
 
     public void onGetSuccess(@NonNull Event event, @NonNull String message) {
-        mEventData.setValue(event);
-        mMsgData.setValue(message);
+        //mEventData.postValue(event);
+        // always trigger observer
+        Event newEvent = Event.createDefault();
+        newEvent.copyFrom(event);
+        mEventData.postValue(newEvent);
+        mMsgData.postValue(message);
     }
 
     public void onGetError(@NonNull Event event, @NonNull String message) {
-        //mEventData.setValue(event);
-        mMsgData.setValue(message);
+        //mEventData.postValue(event);
+        mMsgData.postValue(message);
     }
 
     public void onUpdateSuccess(@NonNull Event event, @NonNull String message) {
-        mEventData.setValue(event);
-        mMsgData.setValue(message);
+        mEventData.postValue(event);
+        mMsgData.postValue(message);
     }
 
     public void onUpdateError(@NonNull Event event, @NonNull String message) {
-        //mEventData.setValue(event);
-        mMsgData.setValue(message);
+        //mEventData.postValue(event);
+        mMsgData.postValue(message);
     }
 }

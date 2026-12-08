@@ -23,14 +23,19 @@ import androidx.annotation.NonNull;
 //       if the repo sends a User, upon read, it should clear the password automatically.
 // User: the domain model user accessed by the rest of the application
 public class User {
-    public int id;  // local id
-    public String remoteId;  // remote (primary) id
+    // id: the local id
+    public int id;
 
-    @NonNull
-    public String username;  // the user's username
+    // remoteId: the remote (primary) id
+    public String remoteId;
 
+    // username: the user's username
     @NonNull
-    public String password;  // the user's password
+    public String username;
+
+    // password: the user's PLAINTEXT password
+    @NonNull
+    public String password;
 
     private User (int id, String remoteId, @NonNull String username) {
         this.id = id;

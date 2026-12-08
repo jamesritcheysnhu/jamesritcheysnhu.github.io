@@ -1,6 +1,5 @@
 package com.zybooks.eventtracker.apiservice;
 
-import java.io.IOException;
 import java.security.GeneralSecurityException;
 
 import androidx.annotation.NonNull;
@@ -285,6 +284,6 @@ public class RemoteUserRepository extends RemoteRepository {
     }
 
     private boolean isMsgOK (Response<UserResponse> res) {
-        return (res.body() != null) && (res.body().msg != null) && !res.body().msg.isEmpty();
+        return (res.body() != null) && (res.body().msg != null);
     }
 }
