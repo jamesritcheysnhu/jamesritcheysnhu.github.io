@@ -59,6 +59,13 @@ public class EventListViewModel extends AndroidViewModel {
         return mMsgData;
     }
 
+    // searchEvents: populate viewmodel with event list filtered by field and matching search term
+    public void searchEvents (
+            List<String> fields, String searchTerm, long startDate, long endDate)
+    {
+        mRemoteRepo.searchEvents(fields, searchTerm, startDate, endDate, mResponseCallback);
+    }
+
     // getEvents: populate the viewmodel with a list of repo events
     public void getEvents () {
         mRemoteRepo.getEvents(mResponseCallback);

@@ -30,7 +30,7 @@ public class RemoteEventRepository extends RemoteRepository {
     // mEventApi: the JSON API
     private final EventApi mEventApi;
 
-    public RemoteEventRepository(@NonNull EncryptedJWTStore encryptedJWTStore) {
+    public RemoteEventRepository (@NonNull EncryptedJWTStore encryptedJWTStore) {
         super(encryptedJWTStore);
 
         // TODO: base url routes to localhost in dev, switch to network url in production
@@ -73,7 +73,7 @@ public class RemoteEventRepository extends RemoteRepository {
         // create a background thread
         call.enqueue(new Callback<EventResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<EventResponse> call, @NonNull Response<EventResponse> res)
             {
                 boolean isAllOK =
@@ -120,7 +120,7 @@ public class RemoteEventRepository extends RemoteRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<EventResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<EventResponse> call, @NonNull Throwable t) {
                 // use request event
                 Event newEvent = Event.createDefault();
                 newEvent.copyFrom(event);
@@ -136,14 +136,20 @@ public class RemoteEventRepository extends RemoteRepository {
         });
     }
 
-    public void getEvents (@NonNull EventListResponseCallback eventCallback) {
-        // set API function handle
-        Call<EventsResponse> call = mEventApi.getUserEvents();
+    public void searchEvents (
+            @NonNull List<String> fields,
+            @NonNull String searchTerm,
+            long startDate,
+            long endDate,
+            @NonNull EventListResponseCallback eventListCallback)
+    {
+        Call<EventsResponse> call =
+                mEventApi.searchUserEvents(fields, searchTerm, startDate, endDate);
 
         // create a background thread
         call.enqueue(new Callback<EventsResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<EventsResponse> call, @NonNull Response<EventsResponse> res)
             {
                 boolean isAllOK =
@@ -160,9 +166,8 @@ public class RemoteEventRepository extends RemoteRepository {
                     newMsg = res.body().msg;
 
                     // notify client of successful get operation
-                    eventCallback.onGetAllSuccess(newEvents, newMsg);
+                    eventListCallback.onSearchSuccess(newEvents, newMsg);
                 }
-
                 else {
                     // use default empty list
                     newEvents = new ArrayList<>();
@@ -183,12 +188,12 @@ public class RemoteEventRepository extends RemoteRepository {
                     newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                     // notify client of (no) changes
-                    eventCallback.onGetAllError(newEvents, newMsg);
+                    eventListCallback.onSearchError(newEvents, newMsg);
                 }
             }
 
             @Override
-            public void onFailure(@NonNull Call<EventsResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<EventsResponse> call, @NonNull Throwable t) {
                 // use default empty list
                 List<Event> newEvents = new ArrayList<>();
 
@@ -198,11 +203,75 @@ public class RemoteEventRepository extends RemoteRepository {
                 String newMsg = buildErrorMessage(clientMsg, serverMsg);
 
                 // notify client of error
-                eventCallback.onGetAllError(newEvents, newMsg);
+                eventListCallback.onSearchError(newEvents, newMsg);
             }
         });
+    }
 
-        //return mEvents;
+    public void getEvents (@NonNull EventListResponseCallback eventListCallback) {
+        // set API function handle
+        Call<EventsResponse> call = mEventApi.getUserEvents();
+
+        // create a background thread
+        call.enqueue(new Callback<EventsResponse>() {
+            @Override
+            public void onResponse (
+                    @NonNull Call<EventsResponse> call, @NonNull Response<EventsResponse> res)
+            {
+                boolean isAllOK =
+                        isEventsBodyOK(res)
+                                && isEventsOK(res)
+                                && isEventsResponseOK(res)
+                                && isEventsMsgOK(res);
+
+                List<Event> newEvents;
+                String newMsg;
+
+                if (isAllOK) {
+                    newEvents = createDomainEventsFromResponse(res.body().events);
+                    newMsg = res.body().msg;
+
+                    // notify client of successful get operation
+                    eventListCallback.onGetAllSuccess(newEvents, newMsg);
+                }
+                else {
+                    // use default empty list
+                    newEvents = new ArrayList<>();
+
+                    // client-side message; value dependent on status
+                    String clientMsg = "";
+
+                    if (!isEventsResponseOK(res)) {
+                        clientMsg = sMsgs.get("toast_user_response_bad_req");
+                    }
+                    else if (!isEventsBodyOK(res)) {
+                        clientMsg = sMsgs.get("toast_user_response_no_body");
+                    }
+
+                    // create error message
+                    String unknownServerMsg = sMsgs.get("toast_user_response_unknown");
+                    String serverMsg = (isEventsMsgOK(res)) ? res.body().msg : unknownServerMsg;
+                    newMsg = buildErrorMessage(clientMsg, serverMsg);
+
+                    // notify client of (no) changes
+                    eventListCallback.onGetAllError(newEvents, newMsg);
+                }
+            }
+
+            @Override
+            public void onFailure (@NonNull Call<EventsResponse> call, @NonNull Throwable t) {
+                // use default empty list
+                List<Event> newEvents = new ArrayList<>();
+
+                // create error message
+                String serverMsg = sMsgs.get("toast_user_response_unknown");
+                String clientMsg = sMsgs.get("toast_user_response_bad_net");
+                String newMsg = buildErrorMessage(clientMsg, serverMsg);
+
+                // notify client of error
+                eventListCallback.onGetAllError(newEvents, newMsg);
+            }
+        });
     }
 
     //public Event getEvent (@NonNull String remoteId, @NonNull EventResponseCallback eventCallback)
@@ -213,7 +282,7 @@ public class RemoteEventRepository extends RemoteRepository {
         // create a background thread
         call.enqueue(new Callback<EventResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<EventResponse> call, @NonNull Response<EventResponse> res)
             {
                 boolean isAllOK =
@@ -256,7 +325,7 @@ public class RemoteEventRepository extends RemoteRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<EventResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<EventResponse> call, @NonNull Throwable t) {
                 // use default event
                 Event newEvent = Event.createDefault();
                 newEvent.remoteId = remoteId;
@@ -270,8 +339,6 @@ public class RemoteEventRepository extends RemoteRepository {
                 eventCallback.onGetError(newEvent, newMsg);
             }
         });
-
-        //return mEvent;
     }
 
     //public Event updateEvent (
@@ -291,7 +358,7 @@ public class RemoteEventRepository extends RemoteRepository {
         // create a background thread
         call.enqueue(new Callback<EventResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<EventResponse> call, @NonNull Response<EventResponse> res)
             {
                 boolean isAllOK =
@@ -339,7 +406,7 @@ public class RemoteEventRepository extends RemoteRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<EventResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<EventResponse> call, @NonNull Throwable t) {
                 // use request event
                 Event newEvent = Event.createDefault();
                 newEvent.copyFrom(event);
@@ -354,8 +421,6 @@ public class RemoteEventRepository extends RemoteRepository {
                 eventCallback.onUpdateError(newEvent, newMsg);
             }
         });
-
-        //return mEvent;
     }
 
     //public String deleteEvent (
@@ -368,7 +433,7 @@ public class RemoteEventRepository extends RemoteRepository {
         // create a background thread
         call.enqueue(new Callback<DeleteEventResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<DeleteEventResponse> call, @NonNull Response<DeleteEventResponse> res)
             {
                 boolean isAllOK =
@@ -413,7 +478,7 @@ public class RemoteEventRepository extends RemoteRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<DeleteEventResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<DeleteEventResponse> call, @NonNull Throwable t) {
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
@@ -426,7 +491,7 @@ public class RemoteEventRepository extends RemoteRepository {
     }
 
     // createDomainEventsFromResponse: convert incoming event list response into domain events list
-    private List<Event> createDomainEventsFromResponse(@NonNull List<NetEvent> responseEvents) {
+    private List<Event> createDomainEventsFromResponse (@NonNull List<NetEvent> responseEvents) {
         List<Event> outputList = new ArrayList<>(responseEvents.size());
 
         for (NetEvent responseEvent : responseEvents) {

@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const config = require('../config/database');
 
+
+
 // event schema
 const EventSchema = mongoose.Schema(
 	{
@@ -39,6 +41,8 @@ const EventSchema = mongoose.Schema(
 	}
 );
 
+
+
 const Event = module.exports = mongoose.model('Event', EventSchema);
 
 // getEvents: get all Events by a single owner
@@ -54,6 +58,8 @@ module.exports.getEvents = async function(ownerId) {
 	}
 };
 
+
+
 // getEventById: single Event lookup
 module.exports.getEventById = async function(id, ownerId) {
 	try {
@@ -67,6 +73,8 @@ module.exports.getEventById = async function(id, ownerId) {
 	}
 	
 };
+
+
 
 // getEventByTitle: basic title search
 module.exports.getEventByTitle = async function(title, ownerId) {
@@ -82,6 +90,8 @@ module.exports.getEventByTitle = async function(title, ownerId) {
 	
 };
 
+
+
 // addEvent: saves the event to the database
 module.exports.addEvent = async function(newEvent) {
 	try {
@@ -92,14 +102,48 @@ module.exports.addEvent = async function(newEvent) {
 	}
 };
 
+
+
 // updateEvent: updates the event in the database
 module.exports.updateEvent = async function(id, ownerId, updatedEvent) {
 	try {
-		//`returnDocument: 'after'`
-		//return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { new: true });
 		return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { returnDocument: "after" });
 	}
 	catch (err) {
 		throw err;
 	}
-}
+};
+
+
+
+// searchEvents: searches for any events with a given string in the title, location, or description
+module.exports.searchEvents = async function(ownerId, queryFields, querySearchTerm, queryStartDate, queryEndDate) {
+	let startDate;
+	let endDate;
+
+	// check if start and end dates translate to mongoose schema types
+	try {
+		startDate = BigInt(queryStartDate);
+		endDate = BigInt(queryEndDate);
+	}
+	catch (err) {
+		throw err;
+	}
+
+	// build search query from query inputs
+	try {
+		// TODO: strip query string of whitespace  
+		// TODO: sanitize query string
+		const orFields = queryFields.map(field => ({
+			[field]: querySearchTerm
+		}));
+		const dateRange = { $gte: startDate, $lte: endDate };
+		const filter = { ownerId: ownerId, $or: orFields, datetime: dateRange };
+
+		// perform search
+		return await Event.find(filter);
+	}
+	catch (err) {
+		throw err;
+	}
+};

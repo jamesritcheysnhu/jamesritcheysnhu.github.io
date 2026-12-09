@@ -29,6 +29,9 @@ const events = require('./routes/events');
 // Express port
 const port = 3000;
 
+// use extended query parser that allows array keys
+app.set('query parser', 'extended');
+
 // CORS middleware: allow app to use different domains
 app.use(cors());
 

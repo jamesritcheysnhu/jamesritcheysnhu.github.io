@@ -116,11 +116,11 @@ router.post('/authenticate', async (req, res, next) => {
 	}
 	catch (err) {
 		console.error('Authentication error details:', err);
-        return res.status(500).json({
-            success: false,
-            msg: 'An error occurred during authentication',
-            error: err.message
-        });
+		return res.status(500).json({
+			success: false,
+			msg: 'An error occurred during authentication',
+			error: err.message
+		});
 	}
 });
 

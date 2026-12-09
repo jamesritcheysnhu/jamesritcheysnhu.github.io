@@ -9,11 +9,48 @@ const Event = require('../models/event');
 // the ownerId should be moved out of the model and checked here instead, or,
 // the model method should return objects containing a value indicating ownership, e.g. empty/null vs non-empty ownerId
 
+///////////////////////
+
+router.get('/search', passport.authenticate('jwt', { session: false }), async (req, res) => {
+	try {
+		const fields = req.query.fields;
+		const searchTerm = req.query.searchTerm;
+		const startDate = req.query.startDate;
+		const endDate = req.query.endDate;
+
+		// test query to see how it breaks down
+		const events = await Event.searchEvents(req.user.id, fields, searchTerm, startDate, endDate);
+
+		// return event data for client
+		return res.json({
+			success: true,
+			msg: 'events received',
+			events: events
+		});
+	}
+	catch (err) {
+		res.status(500).json({
+			success: false,
+			msg: 'failed to search events',
+			error: err.message
+		});
+	}
+
+});
+
+
+
+
+
+
+///////////////////////
+
+
+
 // GET /events
 // gets all events owned by requestor
 router.get('/', passport.authenticate('jwt', { session: false }), async (req, res, next) => {
 	try {
-		//let ownerId = req.body.ownerId;
 		const ownerId = req.user._id;
 
 		const events = await Event.getEvents(ownerId);
@@ -35,6 +72,8 @@ router.get('/', passport.authenticate('jwt', { session: false }), async (req, re
 		});
 	}
 });
+
+
 
 // POST /events
 // stores a single event
@@ -85,6 +124,8 @@ router.post('/', passport.authenticate('jwt', { session: false }), async (req, r
 	}
 });
 
+
+
 // GET /events/:id
 // gets a single event
 router.get("/:id", passport.authenticate('jwt', { session: false }), async (req, res) => {
@@ -115,6 +156,8 @@ router.get("/:id", passport.authenticate('jwt', { session: false }), async (req,
   }
 });
 
+
+
 // PUT /events/:id
 // updates a single event
 router.put('/:id', passport.authenticate('jwt', { session: false }), async (req, res) => {
@@ -144,6 +187,10 @@ router.put('/:id', passport.authenticate('jwt', { session: false }), async (req,
 	}
 });
 
+
+
+// DELETE /events/:id
+// remove an event from the database
 router.delete('/:id', passport.authenticate('jwt', { session: false }), async (req, res) => {
 	try {
 		const event = await Event.getEventById(req.params.id, req.user.id);
@@ -164,13 +211,15 @@ router.delete('/:id', passport.authenticate('jwt', { session: false }), async (r
 			id: req.params.id
 		});
 	}
-	catch (error) {
+	catch (err) {
 		res.status(500).json({
 			success: false,
 			msg: 'failed to delete event',
 			error: err.message
 		});
-	  }
+	}
 });
+
+
 
 module.exports = router;
