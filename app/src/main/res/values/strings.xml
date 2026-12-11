@@ -32,4 +32,20 @@
     <string name="pref_file_name">event_tracker_pref</string>
 
     <string name="toast_empty_title">Title cannot be blank</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+
+
+    <string name="filter_events">Filter events by:</string>
+    <string name="filter_events_search_term">search</string>
+    <string name="filter_events_fields">in fields:</string>
+    <string name="event_field_title">title</string>
+    <string name="event_field_location">location</string>
+    <string name="event_field_description">description</string>
+    <string name="filter_events_start_date">start date</string>
+    <string name="filter_events_end_date">end date</string>
+    <string name="save_filter_events">save filter settings</string>
+    <string name="menu_item_filter_events">Filter</string>
+
 </resources>

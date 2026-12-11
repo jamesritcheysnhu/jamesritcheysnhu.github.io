@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".view.EventListFilterDialogFragment">
+
+    <!-- title -->
+    <TextView
+        android:id="@+id/title_filter_events"
+        style="@style/Title"
+        android:text="@string/filter_events" />
+
+    <!-- search term -->
+    <TextView
+        android:id="@+id/label_filter_events_search_term"
+        style="@style/Label"
+        android:text="@string/filter_events_search_term" />
+
+    <EditText
+        android:id="@+id/input_text_filter_events_search_term"
+        style="@style/TextEntry" />
+
+    <!-- fields -->
+    <TextView
+        android:id="@+id/label_filter_events_fields"
+        style="@style/Label"
+        android:text="@string/filter_events_fields" />
+
+    <!-- checklist of fields to filter by -->
+    <CheckBox android:id="@+id/checkbox_event_field_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/event_field_title" />
+
+    <CheckBox android:id="@+id/checkbox_event_field_location"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/event_field_location" />
+
+    <CheckBox android:id="@+id/checkbox_event_field_description"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/event_field_description" />
+
+    <!-- date range -->
+    <GridLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:columnCount="2">
+
+        <!-- date range column headers -->
+        <TextView
+            android:layout_column="0"
+            android:id="@+id/label_filter_events_start_date"
+            style="@style/Label"
+            android:text="@string/filter_events_start_date" />
+
+        <TextView
+            android:layout_column="1"
+            android:id="@+id/label_filter_events_end_date"
+            style="@style/Label"
+            android:text="@string/filter_events_end_date" />
+
+        <!-- start date -->
+        <DatePicker
+            android:id="@+id/input_spinner_filter_events_start_date"
+            style="@style/DateTimePicker"
+
+            android:layout_height="144dp"
+            android:layout_column="0"
+            android:layout_gravity="fill_horizontal"
+            android:calendarViewShown="false"
+            android:datePickerMode="spinner" />
+
+        <!-- end date -->
+        <DatePicker
+            android:id="@+id/input_spinner_filter_events_end_date"
+            style="@style/DateTimePicker"
+
+            android:layout_height="144dp"
+            android:layout_column="1"
+            android:layout_gravity="fill_horizontal"
+            android:calendarViewShown="false"
+            android:datePickerMode="spinner" />
+    </GridLayout>
+
+</LinearLayout>

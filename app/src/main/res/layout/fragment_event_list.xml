@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     tools:context=".view.EventListFragment">
 
     <LinearLayout
@@ -30,11 +31,9 @@
 
         <!-- column headers -->
         <GridLayout
-            xmlns:android="http://schemas.android.com/apk/res/android"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:useDefaultMargins="true"
-            xmlns:tools="http://schemas.android.com/tools"
             android:columnCount="3">
 
             <TextView
@@ -75,6 +74,13 @@
 
     </LinearLayout>
 
+    <com.google.android.material.bottomappbar.BottomAppBar
+        android:id="@+id/events_footer_menu_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        app:menu="@menu/events_footer_menu" />
+
     <!-- create event button -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/create_event_button"
@@ -85,4 +91,4 @@
         android:src="@drawable/add"
         android:layout_margin="16dp" />
 
-</FrameLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

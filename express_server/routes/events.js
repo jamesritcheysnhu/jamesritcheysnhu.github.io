@@ -13,13 +13,20 @@ const Event = require('../models/event');
 
 router.get('/search', passport.authenticate('jwt', { session: false }), async (req, res) => {
 	try {
+		const ownerId = req.user._id;
 		const fields = req.query.fields;
 		const searchTerm = req.query.searchTerm;
 		const startDate = req.query.startDate;
 		const endDate = req.query.endDate;
 
-		// test query to see how it breaks down
-		const events = await Event.searchEvents(req.user.id, fields, searchTerm, startDate, endDate);
+		let events = null;
+
+		if (!fields || fields.length === 0 || !searchTerm || searchTerm === "") {
+			events = await Event.getEvents(ownerId);
+		}
+		else {
+			events = await Event.searchEvents(ownerId, fields, searchTerm, startDate, endDate);
+		}
 
 		// return event data for client
 		return res.json({

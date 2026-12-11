@@ -1,5 +1,7 @@
 package com.zybooks.eventtracker.view;
 
+import static java.lang.System.currentTimeMillis;
+
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -22,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.zybooks.eventtracker.R;
 import com.zybooks.eventtracker.apiservice.EncryptedJWTStore;
@@ -39,17 +42,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-// TODO: notification is not destroyed upon event's removal
 public class EventListFragment extends Fragment {
+    private String mFilterSearchTerm;
+    private List<String> mFilterFields;
+    private long mFilterStartDate;
+    private long mFilterEndDate;
+
     private EventListViewModel mEventListViewModel;
 
-    public EventListFragment() {
+    public EventListFragment () {
         // Required empty public constructor
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    public void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        mFilterSearchTerm = "";
+        mFilterFields = new ArrayList<String>();
+        mFilterStartDate = currentTimeMillis();
+        mFilterEndDate = java.time.Instant.now()
+                .plus(7, java.time.temporal.ChronoUnit.DAYS)
+                .toEpochMilli();
     }
 
     @Override
@@ -80,6 +94,55 @@ public class EventListFragment extends Fragment {
 
     @Override
     public void onViewCreated (@NonNull View rootView, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+
+        BottomAppBar footerMenu = rootView.findViewById(R.id.events_footer_menu_bar);
+        footerMenu.setOnMenuItemClickListener(menuItem -> {
+            if (menuItem.getItemId() != R.id.menu_item_filter_events) {
+                return false;
+            }
+
+            EventListFilterDialogFragment dialog =
+                    EventListFilterDialogFragment.newInstance(
+                            mFilterSearchTerm,
+                            mFilterFields,
+                            mFilterStartDate,
+                            mFilterEndDate);
+
+            dialog.show(
+                    getChildFragmentManager(),
+                    EventListFilterDialogFragment.TAG_FILTER_DIALOG);
+
+            return true;
+        });
+
+        getChildFragmentManager().setFragmentResultListener(
+                EventListFilterDialogFragment.FILTER_DIALOG_RESULT,
+                getViewLifecycleOwner(),
+                (requestKey, result) -> {
+                    if (!result.getBoolean(
+                            EventListFilterDialogFragment.ARG_IS_MODIFIED, false))
+                    {
+                        return;
+                    }
+
+                    // update viewmodel filter options from fragment result
+                    mFilterSearchTerm =
+                            result.getString(
+                                    EventListFilterDialogFragment.ARG_SEARCH_TERM,
+                                    "");
+                    mFilterFields =
+                            result.getStringArrayList(EventListFilterDialogFragment.ARG_FIELDS);
+                    mFilterStartDate =
+                            result.getLong(EventListFilterDialogFragment.ARG_START_DATE);
+                    mFilterEndDate =
+                            result.getLong(EventListFilterDialogFragment.ARG_END_DATE);
+
+                    mEventListViewModel.searchEvents(
+                            mFilterSearchTerm, mFilterFields, mFilterStartDate, mFilterEndDate);
+                }
+        );
+
         // click listeners for the RecyclerView ViewHolder items
         View.OnClickListener onClickListener = itemView -> {
 
@@ -107,7 +170,7 @@ public class EventListFragment extends Fragment {
 
         // args:
         // - onClickListener: adds item onClick event handler to each item
-        // - anonymous: adds delete onClick event handler to each item
+        // - onDeleteClickListener: adds delete onClick event handler to each item
         EventListAdapter adapter = new EventListAdapter(onClickListener, onDeleteClickListener);
 
         adapter.setHasStableIds(true);
@@ -155,10 +218,9 @@ public class EventListFragment extends Fragment {
 
     // interface for attaching delete listeners to each item
     public interface OnItemDeleteClickListener {
-        void onDeleteClick(Event event);
+        void onDeleteClick (Event event);
     }
 
-    //private class EventAdapter extends RecyclerView.Adapter<EventHolder> {
     private class EventListAdapter extends ListAdapter<Event, EventViewHolder> {
         // stableIds: associates a RecyclerView list item id with the remoteId
         private final Map<String, Long> mStableIds;
@@ -170,7 +232,7 @@ public class EventListFragment extends Fragment {
         private final View.OnClickListener mOnClickListener;
         private final OnItemDeleteClickListener mOnItemDeleteClickListener;
 
-        public EventListAdapter(
+        public EventListAdapter (
                 View.OnClickListener onClickListener,
                 OnItemDeleteClickListener onItemDeleteClickListener)
         {
@@ -199,7 +261,7 @@ public class EventListFragment extends Fragment {
          */
         @NonNull
         @Override
-        public EventViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        public EventViewHolder onCreateViewHolder (@NonNull ViewGroup parent, int viewType) {
             LayoutInflater layoutInflater = LayoutInflater.from(getActivity());
             EventViewHolder holder = new EventViewHolder(layoutInflater, parent);
 
@@ -237,7 +299,7 @@ public class EventListFragment extends Fragment {
          * for any other instance of needing the UI list position
          */
         @Override
-        public void onBindViewHolder(EventViewHolder holder, int position) {
+        public void onBindViewHolder (EventViewHolder holder, int position) {
             Event event = getItem(position);
             // set the Event's id for editing
             holder.itemView.setTag(event.remoteId);
@@ -278,14 +340,14 @@ public class EventListFragment extends Fragment {
         private final TextView mTitleTextView;
         private final TextView mDatetimeTextView;
 
-        public EventViewHolder(LayoutInflater inflater, ViewGroup parent) {
+        public EventViewHolder (LayoutInflater inflater, ViewGroup parent) {
             super(inflater.inflate(R.layout.list_item_event, parent, false));
 
             mTitleTextView = itemView.findViewById(R.id.event_title);
             mDatetimeTextView = itemView.findViewById(R.id.event_date);
         }
 
-        public void bind(Event event) {
+        public void bind (Event event) {
             // set title
             mTitleTextView.setText(event.title);
 

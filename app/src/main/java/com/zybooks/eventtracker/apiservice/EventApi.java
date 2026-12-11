@@ -47,10 +47,10 @@ public interface EventApi {
 
     // GET /events/search?fields[]=title&fields[]=location&fields[]=description&startDate=x&endDate=y
     // returns a list of events given a search term filtered for certain database fields
-    @GET("/search")
+    @GET("search")
     Call<EventsResponse> searchUserEvents (
-            @Query("fields[]") List<String> fields,
             @Query("searchTerm") String searchTerm,
+            @Query("fields[]") List<String> fields,
             @Query("startDate") long startDate,
             @Query("endDate") long endDate);
 }

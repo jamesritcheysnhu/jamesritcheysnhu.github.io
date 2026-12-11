@@ -16,6 +16,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.zybooks.eventtracker.R;
 
 import java.util.ArrayList;
@@ -35,6 +36,9 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
+        MaterialToolbar topAppBar = findViewById(R.id.top_app_bar);
+        setSupportActionBar(topAppBar);
+
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
 
@@ -44,6 +48,8 @@ public class MainActivity extends AppCompatActivity {
                     Builder(navController.getGraph()).build();
             NavigationUI.setupActionBarWithNavController(this, navController, appBarConfig);
         }
+
+
 
         // request user permission for event notifications
         requestPermissions();

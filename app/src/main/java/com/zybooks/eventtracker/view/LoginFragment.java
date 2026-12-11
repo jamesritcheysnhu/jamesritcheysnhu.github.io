@@ -36,17 +36,17 @@ public class LoginFragment extends Fragment {
 
 
 
-    public LoginFragment() {
+    public LoginFragment () {
         // Required empty public constructor
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    public void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView (LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         // inflate the layout for this fragment
         View rootView = inflater.inflate(R.layout.fragment_login, container, false);
@@ -76,7 +76,7 @@ public class LoginFragment extends Fragment {
                 getViewLifecycleOwner(),
                 new Observer<User>() {
                     @Override
-                    public void onChanged(User userOutput) {
+                    public void onChanged (User userOutput) {
                         // proceed to event list if user is valid and has id, otherwise make toast
                         if (userOutput != null && !userOutput.remoteId.isEmpty()) {
                             Navigation

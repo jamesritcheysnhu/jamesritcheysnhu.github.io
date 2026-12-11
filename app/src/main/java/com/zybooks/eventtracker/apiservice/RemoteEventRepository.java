@@ -137,14 +137,14 @@ public class RemoteEventRepository extends RemoteRepository {
     }
 
     public void searchEvents (
-            @NonNull List<String> fields,
             @NonNull String searchTerm,
+            @NonNull List<String> fields,
             long startDate,
             long endDate,
             @NonNull EventListResponseCallback eventListCallback)
     {
         Call<EventsResponse> call =
-                mEventApi.searchUserEvents(fields, searchTerm, startDate, endDate);
+                mEventApi.searchUserEvents(searchTerm, fields, startDate, endDate);
 
         // create a background thread
         call.enqueue(new Callback<EventsResponse>() {

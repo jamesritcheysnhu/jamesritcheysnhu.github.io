@@ -50,17 +50,17 @@ public class EventEditFragment extends Fragment {
     // mHasEdits: informs the observer that the data has been modified from its initial form
     private boolean mHasEdits;
 
-    public EventEditFragment() {
+    public EventEditFragment () {
         // Required empty public constructor
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    public void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
     }
 
     @Override
-    public View onCreateView(
+    public View onCreateView (
             LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
     {
         // inflate the layout for this fragment
@@ -96,7 +96,7 @@ public class EventEditFragment extends Fragment {
                 getViewLifecycleOwner(),
                 new Observer<Event>() {
                     @Override
-                    public void onChanged(Event eventOutput) {
+                    public void onChanged (Event eventOutput) {
                         // populate the views if there is an event to be edited
                         if (eventData.isInitialized() && !mHasEdits) {
                             if (eventOutput == null) {
@@ -146,7 +146,7 @@ public class EventEditFragment extends Fragment {
                 getViewLifecycleOwner(),
                 new Observer<String>() {
                     @Override
-                    public void onChanged(String msgOutput) {
+                    public void onChanged (String msgOutput) {
                         // show error stating the user does not exist or is otherwise invalid
                         String msg = msgData.getValue();
 
@@ -236,7 +236,7 @@ public class EventEditFragment extends Fragment {
         }
     }
 
-    private void createEventNotification(Event event) {
+    private void createEventNotification (Event event) {
         long delay = event.datetime - System.currentTimeMillis();
 
         // if event has past, do nothing
@@ -257,7 +257,7 @@ public class EventEditFragment extends Fragment {
         WorkManager.getInstance(requireContext()).enqueue(request);
     }
 
-    private void removeEventNotification(String id) {
+    private void removeEventNotification (String id) {
         WorkManager.getInstance(requireContext()).cancelAllWorkByTag("event_" + id);
     }
 

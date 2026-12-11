@@ -134,9 +134,11 @@ module.exports.searchEvents = async function(ownerId, queryFields, querySearchTe
 	try {
 		// TODO: strip query string of whitespace  
 		// TODO: sanitize query string
+		// create the field filter list: for each field, search it using querySearchTerm
 		const orFields = queryFields.map(field => ({
 			[field]: querySearchTerm
 		}));
+		// create the date range filter
 		const dateRange = { $gte: startDate, $lte: endDate };
 		const filter = { ownerId: ownerId, $or: orFields, datetime: dateRange };
 
