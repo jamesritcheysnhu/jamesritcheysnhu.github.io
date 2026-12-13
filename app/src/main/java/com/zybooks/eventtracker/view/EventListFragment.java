@@ -60,7 +60,11 @@ public class EventListFragment extends Fragment {
 
         mFilterSearchTerm = "";
         mFilterFields = new ArrayList<String>();
+
+        // default start date to now
         mFilterStartDate = currentTimeMillis();
+
+        // default end date to a week from now
         mFilterEndDate = java.time.Instant.now()
                 .plus(7, java.time.temporal.ChronoUnit.DAYS)
                 .toEpochMilli();

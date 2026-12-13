@@ -17,8 +17,8 @@ import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 
-// TODO: there should be data models for create, update, get, getAll, delete;
-//       there should also be data model for event response
+
+
 public interface EventApi {
     // GET /events
     // returns a response containing a list of Events

@@ -167,16 +167,6 @@ public class EventEditFragment extends Fragment {
             EditText titleEditText = rootView.findViewById(R.id.input_event_title);
             String title = titleEditText.getText().toString();
 
-            // validate form
-            // TODO: validate all fields
-            // TODO: update: validate in viewmodel, call the callback, and the toast will be
-            //       created by the observer
-            if (title.isEmpty()) {
-                createToast(rootView, getString(R.string.toast_empty_title)).show();
-
-                return;
-            }
-
             // set location
             EditText locationEditText = rootView.findViewById(R.id.input_event_location);
             String location = locationEditText.getText().toString();

@@ -18,9 +18,6 @@ import androidx.annotation.NonNull;
 
 // TODO: local id should not yet exist and so will always be null until there is a local-only db
 
-// TODO: password must only ever be set via Viewmodel string input. Once used, it must be null.
-//       the viewmodel validates the string BEFORE creating the user.
-//       if the repo sends a User, upon read, it should clear the password automatically.
 // User: the domain model user accessed by the rest of the application
 public class User {
     // id: the local id

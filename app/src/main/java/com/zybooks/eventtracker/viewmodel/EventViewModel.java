@@ -1,6 +1,7 @@
 package com.zybooks.eventtracker.viewmodel;
 
 import android.app.Application;
+import android.util.Log;
 import android.widget.DatePicker;
 import android.widget.TimePicker;
 import androidx.annotation.NonNull;
@@ -20,6 +21,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 // TODO: datetime helper functions should be factored out into their own class
 public class EventViewModel extends AndroidViewModel {
@@ -75,29 +77,43 @@ public class EventViewModel extends AndroidViewModel {
         }
 
         // perform basic input validation
-        if (event.title.isEmpty()) {
-            mResponseCallback.onUpdateError(event, sMsgs.get("toast_title_blank"));
-
-            return;
+        // TODO: create view fields and matching data to provide multiple errors to the user at once
+        if (!isTitle(event.title)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_title"));
         }
+        else if (!isLocation(event.location)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_location"));
+        }
+        else if (!isDatetime(event.datetime)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_datetime"));
+        }
+        else if (!isDescription(event.description)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_description"));
+        }
+        else {
+            Event newEvent = Event.createDefault();
 
-        Event newEvent = Event.createDefault();
+            newEvent.title = event.title;
+            newEvent.location = event.location;
+            newEvent.datetime = event.datetime;
+            newEvent.description = event.description;
 
-        newEvent.title = event.title;
-        newEvent.location = event.location;
-        newEvent.datetime = event.datetime;
-        newEvent.description = event.description;
-
-        mRemoteRepo.createEvent(event, mResponseCallback);
+            mRemoteRepo.createEvent(event, mResponseCallback);
+        }
     }
 
     // getEvent: loads the initial event for editing
-    public void getEvent(String remoteId) {
-        mRemoteRepo.getEvent(remoteId, mResponseCallback);
+    public void getEvent (String remoteId) {
+        if (!isValidObjectId(remoteId)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_id"));
+        }
+        else {
+            mRemoteRepo.getEvent(remoteId, mResponseCallback);
+        }
     }
 
     // updateEvent: stores the edits made to the Event
-    public void updateEvent(Event event) {
+    public void updateEvent (Event event) {
         if (event == null) {
             mResponseCallback.onUpdateError(Event.createDefault(), sMsgs.get("toast_unknown_error"));
 
@@ -105,17 +121,29 @@ public class EventViewModel extends AndroidViewModel {
         }
 
         // perform basic input validation
-        if (event.title.isEmpty()) {
-            mResponseCallback.onUpdateError(event, sMsgs.get("toast_title_blank"));
-
-            return;
+        if (!isValidObjectId(event.remoteId)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_id"));
         }
-
-        mRemoteRepo.updateEvent(event.remoteId, event, mResponseCallback);
+        if (!isTitle(event.title)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_title"));
+        }
+        else if (!isLocation(event.location)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_location"));
+        }
+        else if (!isDatetime(event.datetime)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_datetime"));
+        }
+        else if (!isDescription(event.description)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_description"));
+        }
+        else {
+            // validation successful, attempt update
+            mRemoteRepo.updateEvent(event.remoteId, event, mResponseCallback);
+        }
     }
 
     // convertPickersToTimestamp: converts mm/dd/yy pickers to storable datetime value
-    public static long convertPickersToTimestamp(DatePicker date, TimePicker time) {
+    public static long convertPickersToTimestamp (DatePicker date, TimePicker time) {
         int year = date.getYear();
         int month = date.getMonth();
         int day = date.getDayOfMonth();
@@ -132,7 +160,7 @@ public class EventViewModel extends AndroidViewModel {
     }
 
     // setPickersFromTimestamp: takes get() timestamp data and sets the pickers (mm/dd/yy)
-    public static void setPickersFromTimestamp(long timestamp, DatePicker date, TimePicker time) {
+    public static void setPickersFromTimestamp (long timestamp, DatePicker date, TimePicker time) {
         // set the calendar with the timestamp
         Calendar calendar = Calendar.getInstance();
         calendar.setTimeInMillis(timestamp);
@@ -151,7 +179,7 @@ public class EventViewModel extends AndroidViewModel {
     }
 
     // outputs datetime data to a view-friendly format
-    public static String convertTimestampToString(long timestamp) {
+    public static String convertTimestampToString (long timestamp) {
         Date date = new Date(timestamp);
 
         // format date
@@ -161,6 +189,36 @@ public class EventViewModel extends AndroidViewModel {
         return formatter.format(date);
     }
 
+
+
+    // validation
+    private boolean isValidObjectId (String id) {
+        if (id == null) {
+            return false;
+        }
+
+        // ensure object id is a 24 character hex string
+        String pattern = "^[0-9a-fA-F]{24}$";
+
+        return Pattern.matches(pattern, id);
+    }
+
+    private boolean isTitle (String title) {
+        return (title != null) && !title.isEmpty() && (title.length() < 65);
+    }
+
+    private boolean isLocation (String location) {
+        return location.length() < 257;
+    }
+
+    private boolean isDatetime (long datetime) {
+        return String.valueOf(datetime).length() == 13;
+    }
+
+    private boolean isDescription (String description) {
+        return description.length() < 513;
+    }
+
     // Messages: stores a map of name keys and non-UI string text values
     private static class Messages implements MessageMap {
         private final Map<String, String> mMessages;
@@ -168,7 +226,11 @@ public class EventViewModel extends AndroidViewModel {
         public Messages() {
             this.mMessages = Map.of(
                     "toast_unknown_error", "Unknown error",
-                    "toast_title_blank", "Title cannot be blank"
+                    "toast_invalid_id", "Id must be in 24 char hex format",
+                    "toast_invalid_title", "Title can't be blank or have more than 64 chars",
+                    "toast_invalid_location", "Location can't have more than 256 chars",
+                    "toast_invalid_datetime", "Datetime must be in Unix timestamp ms format",
+                    "toast_invalid_description", "Description can't have more than 512 chars"
             );
         }
 

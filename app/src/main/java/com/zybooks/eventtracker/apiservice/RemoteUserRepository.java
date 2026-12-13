@@ -30,7 +30,7 @@ public class RemoteUserRepository extends RemoteRepository {
     // mUserApi: the JSON API
     private final UserApi mUserApi;
 
-    public RemoteUserRepository(@NonNull EncryptedJWTStore encryptedJWTStore) {
+    public RemoteUserRepository (@NonNull EncryptedJWTStore encryptedJWTStore) {
         super(encryptedJWTStore);
 
         // TODO: base url routes to localhost in dev, switch to network url in production
@@ -64,7 +64,7 @@ public class RemoteUserRepository extends RemoteRepository {
         // create a background thread
         call.enqueue(new Callback<UserResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<UserResponse> call, @NonNull Response<UserResponse> res)
             {
                 boolean isEncryptJWTOK;
@@ -140,7 +140,7 @@ public class RemoteUserRepository extends RemoteRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<UserResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<UserResponse> call, @NonNull Throwable t) {
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");
@@ -169,7 +169,7 @@ public class RemoteUserRepository extends RemoteRepository {
         // create a background thread
         call.enqueue(new Callback<UserResponse>() {
             @Override
-            public void onResponse(
+            public void onResponse (
                     @NonNull Call<UserResponse> call, @NonNull Response<UserResponse> res)
             {
                 boolean isEncryptJWTOK;
@@ -244,7 +244,7 @@ public class RemoteUserRepository extends RemoteRepository {
             }
 
             @Override
-            public void onFailure(@NonNull Call<UserResponse> call, @NonNull Throwable t) {
+            public void onFailure (@NonNull Call<UserResponse> call, @NonNull Throwable t) {
                 // create error message
                 String serverMsg = sMsgs.get("toast_user_response_unknown");
                 String clientMsg = sMsgs.get("toast_user_response_bad_net");

@@ -21,7 +21,8 @@ router.get('/search', passport.authenticate('jwt', { session: false }), async (r
 
 		let events = null;
 
-		if (!fields || fields.length === 0 || !searchTerm || searchTerm === "") {
+		// get all events if no valid filters present, otherwise get the filtered set of events
+		if (!fields || fields.length === 0 || !searchTerm || searchTerm === "" || endDate < startDate) {
 			events = await Event.getEvents(ownerId);
 		}
 		else {
@@ -86,19 +87,19 @@ router.get('/', passport.authenticate('jwt', { session: false }), async (req, re
 // stores a single event
 router.post('/', passport.authenticate('jwt', { session: false }), async (req, res) => {
 	// check if datetime input correctly converts to BigInt type
-	let datetime;
+	//let datetime;
 
-	try {
-		datetime = BigInt(req.body.datetime);
-	}
-	catch (err) {
-		console.error('BigInt data conversion failed: ', err);
-		return res.status(400).json({
-			success: false,
-			msg: 'datetime requires BigInt data format',
-			error: err.message
-		});
-	}
+	//try {
+	//	datetime = BigInt(req.body.datetime);
+	//}
+	//catch (err) {
+	//	console.error('BigInt data conversion failed: ', err);
+	//	return res.status(400).json({
+	//		success: false,
+	//		msg: 'datetime requires BigInt data format',
+	//		error: err.message
+	//	});
+	//}
 
 	// TODO: for testing purposes ownerId is sent back to client, but is unnecessary for the most part
 	// create the new event using the request input
@@ -107,7 +108,7 @@ router.post('/', passport.authenticate('jwt', { session: false }), async (req, r
 			ownerId: req.user._id,
 			title: req.body.title,
 			location: req.body.location,
-			datetime: datetime,
+			datetime: req.body.datetime,
 			description: req.body.description
 		});
 

@@ -14,6 +14,8 @@ import com.zybooks.eventtracker.clientmodel.Event;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
 
 public class EventListViewModel extends AndroidViewModel {
     // sMsgs: possible messages for the view
@@ -63,7 +65,26 @@ public class EventListViewModel extends AndroidViewModel {
     public void searchEvents (
             String searchTerm, List<String> fields, long startDate, long endDate)
     {
-        mRemoteRepo.searchEvents(searchTerm, fields, startDate, endDate, mResponseCallback);
+        // check for valid field, search term, and datetime inputs
+        if (!isFields(fields)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_fields"));
+        }
+        else if (!isSearchTerm(searchTerm)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_search_term"));
+        }
+        else if (!isDatetime(startDate)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_start_date"));
+        }
+        else if (!isDatetime(endDate)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_end_date"));
+        }
+        else if (endDate < startDate) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_date_order"));
+        }
+        else {
+            // validation successful, attempt search
+            mRemoteRepo.searchEvents(searchTerm, fields, startDate, endDate, mResponseCallback);
+        }
     }
 
     // getEvents: populate the viewmodel with a list of repo events
@@ -73,8 +94,48 @@ public class EventListViewModel extends AndroidViewModel {
 
     // deleteEvent: remove an Event from the repo
     public void deleteEvent (Event event) {
-        mRemoteRepo.deleteEvent(event.remoteId, mResponseCallback);
+        if (!isValidObjectId(event.remoteId)) {
+            mMsgData.setValue(sMsgs.get("toast_invalid_id"));
+        }
+        else {
+            mRemoteRepo.deleteEvent(event.remoteId, mResponseCallback);
+        }
     }
+
+
+
+    // validation
+
+    private boolean isValidObjectId (String id) {
+        // ensure object id is a 24 character hex string
+        String pattern = "^[0-9a-fA-F]{24}$";
+
+        return Pattern.matches(pattern, id);
+    }
+
+    private boolean isDatetime (long datetime) {
+        return String.valueOf(datetime).length() == 13;
+    }
+
+    private boolean isSearchTerm (String searchTerm) {
+        return searchTerm.length() < 513;
+    }
+
+    private boolean isField (String field) {
+        return field.equals("title") || field.equals("location") || field.equals("description");
+    }
+
+    private boolean isFields (List<String> fields) {
+        for (String field: fields) {
+            if (!isField(field)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+
 
     // Messages: stores a map of name keys and non-UI string text values
     private static class Messages implements MessageMap {
@@ -82,7 +143,14 @@ public class EventListViewModel extends AndroidViewModel {
 
         public Messages () {
             this.mMessages = Map.of(
-                    "toast_unknown_error", "Unknown error"
+                    "toast_unknown_error", "Unknown error",
+                    "toast_invalid_id", "no valid event id was provided",
+                    "toast_invalid_fields", "field must contain zero or more of the " +
+                            "strings: 'title', 'location', or 'description'",
+                    "toast_invalid_search_term", "search term requires 0-512 characters",
+                    "toast_invalid_start_date", "start date isn't valid Unix timestamp (ms)",
+                    "toast_invalid_end_date", "end date isn't valid Unix timestamp (ms)",
+                    "toast_invalid_date_order", "end date cannot be before start date"
             );
         }
 

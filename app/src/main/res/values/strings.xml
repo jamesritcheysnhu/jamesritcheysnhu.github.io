@@ -32,10 +32,6 @@
     <string name="pref_file_name">event_tracker_pref</string>
 
     <string name="toast_empty_title">Title cannot be blank</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-
-
 
     <string name="filter_events">Filter events by:</string>
     <string name="filter_events_search_term">search</string>

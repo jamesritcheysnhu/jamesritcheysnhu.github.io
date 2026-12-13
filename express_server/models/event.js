@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const config = require('../config/database');
 
-
+const InvalidArgumentException = require('./exceptions.js');
+const isValidObjectId = require('./validation.js');
 
 // event schema
 const EventSchema = mongoose.Schema(
@@ -47,6 +48,10 @@ const Event = module.exports = mongoose.model('Event', EventSchema);
 
 // getEvents: get all Events by a single owner
 module.exports.getEvents = async function(ownerId) {
+	if (!isValidObjectId(ownerId)) {
+		throw new InvalidArgumentException('invalid ownerId');
+	}
+
 	try {
 		const query = { ownerId: ownerId };
 		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
@@ -62,6 +67,10 @@ module.exports.getEvents = async function(ownerId) {
 
 // getEventById: single Event lookup
 module.exports.getEventById = async function(id, ownerId) {
+	if (!isValidObjectId(id) || !isValidObjectId(ownerId)) {
+		throw new InvalidArgumentException('one or more parameters are invalid');
+	}
+
 	try {
 		const query = { _id: id, ownerId: ownerId };
 		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
@@ -77,23 +86,32 @@ module.exports.getEventById = async function(id, ownerId) {
 
 
 // getEventByTitle: basic title search
-module.exports.getEventByTitle = async function(title, ownerId) {
-	try {
-		const query = { title: title, ownerId: ownerId };
-		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
+//module.exports.getEventByTitle = async function(title, ownerId) {
+//	try {
+//		const query = { title: title, ownerId: ownerId };
+//		const availableFields = { ownerId: 1, title: 1, location: 1, datetime: 1, description: 1, _id: 1 };
 
-		return await Event.findOne(query, availableFields);	
-	}
-	catch (err) {
-		return err;
-	}
+//		return await Event.findOne(query, availableFields);	
+//	}
+//	catch (err) {
+//		return err;
+//	}
 	
-};
+//};
 
 
 
 // addEvent: saves the event to the database
 module.exports.addEvent = async function(newEvent) {
+	if (!isValidObjectId(newEvent.ownerId) ||
+		!isTitle(newEvent.title) ||
+		!isLocation(newEvent.location) ||
+		!isDatetime(newEvent.datetime) ||
+		!isDescription(newEvent.description))
+	{
+		throw new InvalidArgumentException('one or more event fields are invalid');
+	}
+
 	try {
 		return await newEvent.save();
 	}
@@ -106,6 +124,16 @@ module.exports.addEvent = async function(newEvent) {
 
 // updateEvent: updates the event in the database
 module.exports.updateEvent = async function(id, ownerId, updatedEvent) {
+	if (!isValidObjectId(id) ||
+		!isValidObjectId(ownerId) ||
+		!isTitle(updatedEvent.title) ||
+		!isLocation(updatedEvent.location) ||
+		!isDatetime(updatedEvent.datetime) ||
+		!isDescription(updatedEvent.description))
+	{
+		throw new InvalidArgumentException('one or more event fields are invalid');
+	}
+
 	try {
 		return await Event.findOneAndUpdate({ _id: id, ownerId: ownerId }, updatedEvent, { returnDocument: "after" });
 	}
@@ -118,16 +146,14 @@ module.exports.updateEvent = async function(id, ownerId, updatedEvent) {
 
 // searchEvents: searches for any events with a given string in the title, location, or description
 module.exports.searchEvents = async function(ownerId, queryFields, querySearchTerm, queryStartDate, queryEndDate) {
-	let startDate;
-	let endDate;
-
-	// check if start and end dates translate to mongoose schema types
-	try {
-		startDate = BigInt(queryStartDate);
-		endDate = BigInt(queryEndDate);
-	}
-	catch (err) {
-		throw err;
+	if (!isValidObjectId(ownerId) ||
+		!isQueryFields(queryFields) ||
+		!isQuerySearchTerm(querySearchTerm) ||
+		!isDatetime(queryStartDate) ||
+		!isDatetime(queryEndDate) ||
+		(queryEndDate < queryStartDate))
+	{
+		throw new InvalidArgumentException('one or more search parameters are invalid');
 	}
 
 	// build search query from query inputs
@@ -139,7 +165,7 @@ module.exports.searchEvents = async function(ownerId, queryFields, querySearchTe
 			[field]: querySearchTerm
 		}));
 		// create the date range filter
-		const dateRange = { $gte: startDate, $lte: endDate };
+		const dateRange = { $gte: queryStartDate, $lte: queryEndDate };
 		const filter = { ownerId: ownerId, $or: orFields, datetime: dateRange };
 
 		// perform search
@@ -149,3 +175,55 @@ module.exports.searchEvents = async function(ownerId, queryFields, querySearchTe
 		throw err;
 	}
 };
+
+
+
+// validation functions
+
+function isTitle(title) {
+	return (typeof title === 'string') && (title.length > 0) && (title.length < 65);
+}
+
+function isLocation(location) {
+	return (typeof location === 'string') && (location.length >= 0) && (location.length < 257);
+}
+
+function isDatetime(datetime) {
+	let bigIntDatetime;
+
+	try {
+		bigIntDatetime = BigInt(datetime);
+	}
+	catch (err) {
+		return false;
+	}
+
+	return true;
+}
+
+function isDescription(description) {
+	return (typeof description === 'string') && (description.length >= 0) && (description.length < 513);
+}
+
+function isQueryField(field) {
+	return (typeof field === 'string') && ((field === 'title') || (field === 'location') || (field === 'description'));
+}
+
+function isQueryFields(fields) {
+	if (!Array.isArray(fields)) {
+		return false;
+	}
+
+	for (const field of fields) {
+		if (!isQueryField(field)) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+// search term can be no longer than the longest field (description)
+function isQuerySearchTerm(searchTerm) {
+	return (typeof searchTerm === 'string') && (searchTerm.length >= 0) && (searchTerm.length < 513);
+}
